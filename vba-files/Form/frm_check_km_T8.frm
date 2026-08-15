@@ -117,15 +117,14 @@ Private Sub UserForm_Initialize()
             processedOrders = processedOrders & orderKey & "|"
             
             Dim SL_LoXo As Long: SL_LoXo = 0 'so luong lo xo mua
-            Dim SL_Nhom1 As Long: SL_Nhom1 = 0
-
-            Dim SL_MixFoam As Double: SL_MixFoam = 0 'so luong dem vo khong chan
+            Dim SL_Nhom1 As Long: SL_Nhom1 = 0 'so luong dem vo khong chan
             Dim SL_Nhom2 As Long: SL_Nhom2 = 0 'so luong dem vo khong chan fly va see
             Dim SL_Nhom3 As Long: SL_Nhom3 = 0 'so luong dem vo chan
             Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0 'so luong ga 5 mon
             Dim Tong_RuotGoi As Long: Tong_RuotGoi = 0 'tong so ruot goi
             
             Dim SL_Dem10 As Double: SL_Dem10 = 0
+            Dim SL_MixFoam As Double: SL_MixFoam = 0
             Dim SL_Ga_Mua_50 As Double: SL_Ga_Mua_50 = 0
             
             Dim KM_Vimatt As Double: KM_Vimatt = 0 'km goi vimatt
@@ -162,19 +161,22 @@ Private Sub UserForm_Initialize()
                         prefix = Left(tMaHH, 2)
                         If prefix = "80" Or prefix = "81" Then
                             SL_LoXo = SL_LoXo + vSL
-                        ElseIf MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then
-
+                        End If
+                        If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then
                             SL_Nhom1 = SL_Nhom1 + vSL
-
-                            If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then SL_MixFoam = SL_MixFoam + vSL
-                        ElseIf MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then
+                        End If
+                        If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then
                             SL_Nhom2 = SL_Nhom2 + vSL
-                        ElseIf MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then
+                        End If
+                        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then
                             SL_Nhom3 = SL_Nhom3 + vSL
                         End If
                         
-                        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then
+                        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324") Then
                             SL_Dem10 = SL_Dem10 + vSL
+                        End If
+                        If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then
+                            SL_MixFoam = SL_MixFoam + vSL
                         End If
                         
                         If IsValidGa(tMaHH, tTenHH) Then SL_Ga_Mua_50 = SL_Ga_Mua_50 + vSL
@@ -190,34 +192,31 @@ Private Sub UserForm_Initialize()
             Next j
             
 
-            Dim Quota_Combo As Long 'dem vo chan hay ga 5 mon cai nao nho hon thi la so luong combo
-
-            If SL_Nhom3 < SL_Ga5Mon Then Quota_Combo = SL_Nhom3 Else Quota_Combo = SL_Ga5Mon
-
-
-
-            Dim SL_Dem10_ConLai As Double
-
-            SL_Dem10_ConLai = SL_Dem10 - Quota_Combo
-
-            If SL_Dem10_ConLai < 0 Then SL_Dem10_ConLai = 0
-
-
+                        
+            Dim Quota_Combo As Long
+            Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
+            Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
+            If SL_Dem10 >= SL_Ga5Mon Then
+                Quota_Combo = SL_Ga5Mon
+                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
+                SL_MixFoam_ConLai = SL_MixFoam
+            Else
+                Quota_Combo = SL_Dem10
+                Dim gaLeft As Double: gaLeft = SL_Ga5Mon - SL_Dem10
+                If SL_MixFoam < gaLeft Then
+                    Quota_Combo = Quota_Combo + SL_MixFoam
+                    SL_MixFoam_ConLai = 0
+                Else
+                    Quota_Combo = Quota_Combo + gaLeft
+                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft
+                End If
+            End If
 
             Dim Quota_Vimatt As Long
-
             Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-
-            Dim extraDem10 As Double: extraDem10 = Int((SL_Dem10_ConLai + SL_MixFoam) / 10) * 10
-
-            If extraDem10 > SL_Dem10_ConLai Then extraDem10 = SL_Dem10_ConLai
-
-            Quota_Vimatt = Quota_Vimatt + extraDem10
-
-            
+            Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + (Int(SL_Dem10_ConLai / 10) * 10)
 
             Dim Quota_Ga50 As Long
-
             Quota_Ga50 = Int(SL_Ga_Mua_50 / 50) * 5
 
             Dim excessGaKhac As Double: excessGaKhac = 0
@@ -242,24 +241,28 @@ Private Sub UserForm_Initialize()
             Dim comboUsed As Double
             comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
             
-            ' Uu tien phan bo Vimatt cho Combo truoc
-            Dim comboRemaining As Double: comboRemaining = Quota_Combo - comboUsed
-            If comboRemaining > 0 And KM_Vimatt > 0 Then
-                Dim vimattForCombo As Double: vimattForCombo = comboRemaining * 2
-                If KM_Vimatt <= vimattForCombo Then
-                    comboUsed = comboUsed + (KM_Vimatt / 2)
-                    KM_Vimatt = 0
-                Else
-                    comboUsed = comboUsed + (vimattForCombo / 2)
-                    KM_Vimatt = KM_Vimatt - vimattForCombo
-                End If
-            End If
-            
-            ' Phan con lai cua Vimatt moi tinh vao Quota_Vimatt, neu thua thi tinh vao dictRuotGoiKM
-            If KM_Vimatt > Quota_Vimatt Then
-                Dim excessV As Double: excessV = KM_Vimatt - Quota_Vimatt
-                dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV
-                KM_Vimatt = Quota_Vimatt
+            ' Phan bo lai KM 920206045065 neu vuot qua quota Vimatt
+            If KM_Vimatt > Quota_Vimatt Then
+                Dim excessV As Double: excessV = KM_Vimatt - Quota_Vimatt
+                Dim comboRemaining As Double: comboRemaining = Quota_Combo - comboUsed
+                
+                If comboRemaining > 0 Then
+                    Dim vimattForCombo As Double: vimattForCombo = comboRemaining * 2
+                    If excessV <= vimattForCombo Then
+                        comboUsed = comboUsed + (excessV / 2)
+                        KM_Vimatt = Quota_Vimatt
+                        excessV = 0
+                    Else
+                        comboUsed = comboUsed + (vimattForCombo / 2)
+                        KM_Vimatt = Quota_Vimatt
+                        excessV = excessV - vimattForCombo
+                    End If
+                End If
+                
+                If excessV > 0 Then
+                    dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV
+                    KM_Vimatt = Quota_Vimatt ' Giu nguyen hoac cap nhat lai cho chac chan
+                End If
             End If
 
             ListBox1.AddItem Format(pDate, "dd/MM/yyyy") & "|" & pHD & "|" & pMaKH & "|" & pTenKH
@@ -424,14 +427,13 @@ Private Sub cmd_check_Click()
             
             Dim SL_LoXo As Long: SL_LoXo = 0
             Dim SL_Nhom1 As Long: SL_Nhom1 = 0
-
-            Dim SL_MixFoam As Double: SL_MixFoam = 0
             Dim SL_Nhom2 As Long: SL_Nhom2 = 0
             Dim SL_Nhom3 As Long: SL_Nhom3 = 0
             Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0
             Dim Tong_RuotGoi As Long: Tong_RuotGoi = 0
             
             Dim SL_Dem10 As Double: SL_Dem10 = 0
+            Dim SL_MixFoam As Double: SL_MixFoam = 0
             Dim SL_Ga_Mua_50 As Double: SL_Ga_Mua_50 = 0
             
             Dim KM_Vimatt As Double: KM_Vimatt = 0
@@ -473,16 +475,11 @@ Private Sub cmd_check_Click()
                     If vG > 1000 Then
                         Dim p2 As String: p2 = Left(t2, 2)
                         If p2 = "80" Or p2 = "81" Then SL_LoXo = SL_LoXo + vS
-                        If MatchPrefix(t2, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then 
-
-                            SL_Nhom1 = SL_Nhom1 + vS
-
-                            If MatchPrefix(t2, "6508,6608,7700,7900") Then SL_MixFoam = SL_MixFoam + vS
-
-                        End If
+                        If MatchPrefix(t2, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then SL_Nhom1 = SL_Nhom1 + vS
                         If MatchPrefix(t2, "6008,6706,6106,6003,6703,6103") Then SL_Nhom2 = SL_Nhom2 + vS
                         If MatchPrefix(t2, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then SL_Nhom3 = SL_Nhom3 + vS
-                        If MatchPrefix(t2, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then SL_Dem10 = SL_Dem10 + vS
+                        If MatchPrefix(t2, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324") Then SL_Dem10 = SL_Dem10 + vS
+                        If MatchPrefix(t2, "6508,6608,7700,7900") Then SL_MixFoam = SL_MixFoam + vS
                         If IsValidGa(t2, ten2) Then SL_Ga_Mua_50 = SL_Ga_Mua_50 + vS
                         If p2 = "91" Then SL_Ga5Mon = SL_Ga5Mon + vS
                         If p2 = "92" And Left(t2, 6) = "920206" Then
@@ -493,30 +490,33 @@ Private Sub cmd_check_Click()
                 End If
             Next j
             
-            Dim Quota_Combo As Long: If SL_Nhom3 < SL_Ga5Mon Then Quota_Combo = SL_Nhom3 Else Quota_Combo = SL_Ga5Mon
+                        
+            Dim Quota_Combo As Long
+            Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
+            Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
+            If SL_Dem10 >= SL_Ga5Mon Then
+                Quota_Combo = SL_Ga5Mon
+                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
+                SL_MixFoam_ConLai = SL_MixFoam
+            Else
+                Quota_Combo = SL_Dem10
+                Dim gaLeft2 As Double: gaLeft2 = SL_Ga5Mon - SL_Dem10
+                If SL_MixFoam < gaLeft2 Then
+                    Quota_Combo = Quota_Combo + SL_MixFoam
+                    SL_MixFoam_ConLai = 0
+                Else
+                    Quota_Combo = Quota_Combo + gaLeft2
+                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft2
+                End If
+            End If
 
+            Dim Quota_Vimatt As Long
+            Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
+            Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + (Int(SL_Dem10_ConLai / 10) * 10)
 
+            Dim Quota_Ga50 As Long
+            Quota_Ga50 = Int(SL_Ga_Mua_50 / 50) * 5
 
-            Dim SL_Dem10_ConLai As Double
-
-            SL_Dem10_ConLai = SL_Dem10 - Quota_Combo
-
-            If SL_Dem10_ConLai < 0 Then SL_Dem10_ConLai = 0
-
-
-
-            Dim Quota_Vimatt As Long: Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-
-            Dim extraDem10 As Double: extraDem10 = Int((SL_Dem10_ConLai + SL_MixFoam) / 10) * 10
-
-            If extraDem10 > SL_Dem10_ConLai Then extraDem10 = SL_Dem10_ConLai
-
-            Quota_Vimatt = Quota_Vimatt + extraDem10
-
-            
-
-            Dim Quota_Ga50 As Long: Quota_Ga50 = Int(SL_Ga_Mua_50 / 50) * 5
-            
             Dim excessGaKhac As Double: excessGaKhac = 0
             If SL_Ga_KM_50_Khac > Quota_Ga50 Then
                 excessGaKhac = SL_Ga_KM_50_Khac - Quota_Ga50
@@ -537,22 +537,25 @@ Private Sub cmd_check_Click()
             
             Dim comboUsed As Double: comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
             
-            Dim comboRemaining2 As Double: comboRemaining2 = Quota_Combo - comboUsed
-            If comboRemaining2 > 0 And KM_Vimatt > 0 Then
-                Dim vimattForCombo2 As Double: vimattForCombo2 = comboRemaining2 * 2
-                If KM_Vimatt <= vimattForCombo2 Then
-                    comboUsed = comboUsed + (KM_Vimatt / 2)
-                    KM_Vimatt = 0
-                Else
-                    comboUsed = comboUsed + (vimattForCombo2 / 2)
-                    KM_Vimatt = KM_Vimatt - vimattForCombo2
-                End If
-            End If
-            
-            If KM_Vimatt > Quota_Vimatt Then
-                Dim excessV2 As Double: excessV2 = KM_Vimatt - Quota_Vimatt
-                dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV2
-                KM_Vimatt = Quota_Vimatt
+            If KM_Vimatt > Quota_Vimatt Then
+                Dim excessV2 As Double: excessV2 = KM_Vimatt - Quota_Vimatt
+                Dim comboRemaining2 As Double: comboRemaining2 = Quota_Combo - comboUsed
+                If comboRemaining2 > 0 Then
+                    Dim vimattForCombo2 As Double: vimattForCombo2 = comboRemaining2 * 2
+                    If excessV2 <= vimattForCombo2 Then
+                        comboUsed = comboUsed + (excessV2 / 2)
+                        KM_Vimatt = Quota_Vimatt
+                        excessV2 = 0
+                    Else
+                        comboUsed = comboUsed + (vimattForCombo2 / 2)
+                        KM_Vimatt = Quota_Vimatt
+                        excessV2 = excessV2 - vimattForCombo2
+                    End If
+                End If
+                If excessV2 > 0 Then
+                    dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV2
+                    KM_Vimatt = Quota_Vimatt
+                End If
             End If
             
             Dim hasError As Boolean: hasError = False
@@ -718,6 +721,7 @@ Private Sub cmd_check_selection_Click()
     Dim SL_Nhom3 As Long: SL_Nhom3 = 0
     Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0
     Dim SL_Dem10 As Double: SL_Dem10 = 0
+            Dim SL_MixFoam As Double: SL_MixFoam = 0
     Dim SL_Ga_Mua_50 As Double: SL_Ga_Mua_50 = 0
     
     Dim KM_Vimatt As Double: KM_Vimatt = 0
@@ -778,13 +782,8 @@ Private Sub cmd_check_selection_Click()
                 isP = True
             End If
             If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then
-
                 SL_Nhom1 = SL_Nhom1 + vSL
-
                 isP = True
-
-                If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then SL_MixFoam = SL_MixFoam + vSL
-
             End If
             If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then
                 SL_Nhom2 = SL_Nhom2 + vSL
@@ -794,8 +793,11 @@ Private Sub cmd_check_selection_Click()
                 SL_Nhom3 = SL_Nhom3 + vSL
                 isP = True
             End If
-            If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324,6508,6608,7700,7900") Then
+            If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,13235,13335,13224,13324") Then
                 SL_Dem10 = SL_Dem10 + vSL
+            End If
+            If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then
+                SL_MixFoam = SL_MixFoam + vSL
             End If
             If prefix = "91" Then
                 SL_Ga5Mon = SL_Ga5Mon + vSL
@@ -815,31 +817,34 @@ Private Sub cmd_check_selection_Click()
         End If
     Next r
     
-    Dim Quota_Combo As Long: If SL_Nhom3 < SL_Ga5Mon Then Quota_Combo = SL_Nhom3 Else Quota_Combo = SL_Ga5Mon
+                
+            Dim Quota_Combo As Long
+            Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
+            Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
+            If SL_Dem10 >= SL_Ga5Mon Then
+                Quota_Combo = SL_Ga5Mon
+                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
+                SL_MixFoam_ConLai = SL_MixFoam
+            Else
+                Quota_Combo = SL_Dem10
+                Dim gaLeft2 As Double: gaLeft2 = SL_Ga5Mon - SL_Dem10
+                If SL_MixFoam < gaLeft2 Then
+                    Quota_Combo = Quota_Combo + SL_MixFoam
+                    SL_MixFoam_ConLai = 0
+                Else
+                    Quota_Combo = Quota_Combo + gaLeft2
+                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft2
+                End If
+            End If
 
+            Dim Quota_Vimatt As Long
+            Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
+            Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + (Int(SL_Dem10_ConLai / 10) * 10)
 
+            Dim Quota_Ga50 As Long
+            Quota_Ga50 = Int(SL_Ga_Mua_50 / 50) * 5
 
-    Dim SL_Dem10_ConLai As Double
-
-    SL_Dem10_ConLai = SL_Dem10 - Quota_Combo
-
-    If SL_Dem10_ConLai < 0 Then SL_Dem10_ConLai = 0
-
-
-
-    Dim Quota_Vimatt As Long: Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-
-    Dim extraDem10 As Double: extraDem10 = Int((SL_Dem10_ConLai + SL_MixFoam) / 10) * 10
-
-            If extraDem10 > SL_Dem10_ConLai Then extraDem10 = SL_Dem10_ConLai
-
-            Quota_Vimatt = Quota_Vimatt + extraDem10
-
-    
-
-    Dim Quota_Ga50 As Long: Quota_Ga50 = Int(SL_Ga_Mua_50 / 50) * 5
-    
-    Dim excessGaKhac As Double: excessGaKhac = 0
+            Dim excessGaKhac As Double: excessGaKhac = 0
     If SL_Ga_KM_50_Khac > Quota_Ga50 Then
         excessGaKhac = SL_Ga_KM_50_Khac - Quota_Ga50
         Quota_Ga50 = 0
@@ -859,22 +864,27 @@ Private Sub cmd_check_selection_Click()
     
     Dim comboUsed As Double: comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
     
-    Dim comboRemaining3 As Double: comboRemaining3 = Quota_Combo - comboUsed
-    If comboRemaining3 > 0 And KM_Vimatt > 0 Then
-        Dim vimattForCombo3 As Double: vimattForCombo3 = comboRemaining3 * 2
-        If KM_Vimatt <= vimattForCombo3 Then
-            comboUsed = comboUsed + (KM_Vimatt / 2)
-            KM_Vimatt = 0
-        Else
-            comboUsed = comboUsed + (vimattForCombo3 / 2)
-            KM_Vimatt = KM_Vimatt - vimattForCombo3
-        End If
-    End If
-    
-    If KM_Vimatt > Quota_Vimatt Then
-        Dim excessV3 As Double: excessV3 = KM_Vimatt - Quota_Vimatt
-        totalRuotGoiKM = totalRuotGoiKM + excessV3
-        KM_Vimatt = Quota_Vimatt
+    If KM_Vimatt > Quota_Vimatt Then
+        Dim excessV3 As Double: excessV3 = KM_Vimatt - Quota_Vimatt
+        Dim comboRemaining3 As Double: comboRemaining3 = Quota_Combo - comboUsed
+        If comboRemaining3 > 0 Then
+            Dim vimattForCombo3 As Double: vimattForCombo3 = comboRemaining3 * 2
+            If excessV3 <= vimattForCombo3 Then
+                comboUsed = comboUsed + (excessV3 / 2)
+                KM_Vimatt = Quota_Vimatt
+                excessV3 = 0
+            Else
+                comboUsed = comboUsed + (vimattForCombo3 / 2)
+                KM_Vimatt = Quota_Vimatt
+                excessV3 = excessV3 - vimattForCombo3
+            End If
+        Else
+            KM_Vimatt = Quota_Vimatt
+        End If
+        
+        If excessV3 > 0 Then
+            totalRuotGoiKM = totalRuotGoiKM + excessV3
+        End If
     End If
     
     Dim hasError As Boolean: hasError = False
