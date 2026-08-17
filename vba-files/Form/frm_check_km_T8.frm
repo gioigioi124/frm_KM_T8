@@ -193,24 +193,40 @@ Private Sub UserForm_Initialize()
             
 
                         
-            Dim Quota_Combo As Long
+                        Dim Quota_Combo As Long
             Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
             Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-            If SL_Dem10 >= SL_Ga5Mon Then
-                Quota_Combo = SL_Ga5Mon
-                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
-                SL_MixFoam_ConLai = SL_MixFoam
-            Else
-                Quota_Combo = SL_Dem10
-                Dim gaLeft As Double: gaLeft = SL_Ga5Mon - SL_Dem10
-                If SL_MixFoam < gaLeft Then
-                    Quota_Combo = Quota_Combo + SL_MixFoam
-                    SL_MixFoam_ConLai = 0
-                Else
-                    Quota_Combo = Quota_Combo + gaLeft
-                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft
-                End If
-            End If
+            
+            Dim vG_Total As Long: vG_Total = SL_Ga5Mon
+            Dim vM_Total As Long: vM_Total = SL_MixFoam
+            Dim vD_Total As Long: vD_Total = SL_Dem10
+            
+            Dim best_c1 As Long: best_c1 = 0
+            Dim best_c2 As Long: best_c2 = 0
+            Dim max_V As Long: max_V = -1
+            Dim c1 As Long, c2 As Long
+            
+            Dim c2_max As Long: c2_max = vM_Total
+            If vG_Total < vM_Total Then c2_max = vG_Total
+            
+            For c2 = 0 To c2_max
+                Dim G_prime As Long: G_prime = vG_Total - c2
+                Dim c1_max As Long: c1_max = vD_Total
+                If G_prime < vD_Total Then c1_max = G_prime
+                For c1 = 0 To c1_max
+                    Dim V As Long
+                    V = (c1 + c2) * 2 + (vM_Total - c2) + Int((vD_Total - c1) / 10) * 10
+                    If V > max_V Then
+                        max_V = V
+                        best_c1 = c1
+                        best_c2 = c2
+                    End If
+                Next c1
+            Next c2
+            
+            Quota_Combo = best_c1 + best_c2
+            SL_Dem10_ConLai = vD_Total - best_c1
+            SL_MixFoam_ConLai = vM_Total - best_c2
 
             Dim Quota_Vimatt As Long
             Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
@@ -491,24 +507,40 @@ Private Sub cmd_check_Click()
             Next j
             
                         
-            Dim Quota_Combo As Long
+                        Dim Quota_Combo As Long
             Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
             Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-            If SL_Dem10 >= SL_Ga5Mon Then
-                Quota_Combo = SL_Ga5Mon
-                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
-                SL_MixFoam_ConLai = SL_MixFoam
-            Else
-                Quota_Combo = SL_Dem10
-                Dim gaLeft2 As Double: gaLeft2 = SL_Ga5Mon - SL_Dem10
-                If SL_MixFoam < gaLeft2 Then
-                    Quota_Combo = Quota_Combo + SL_MixFoam
-                    SL_MixFoam_ConLai = 0
-                Else
-                    Quota_Combo = Quota_Combo + gaLeft2
-                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft2
-                End If
-            End If
+            
+            Dim vG_Total As Long: vG_Total = SL_Ga5Mon
+            Dim vM_Total As Long: vM_Total = SL_MixFoam
+            Dim vD_Total As Long: vD_Total = SL_Dem10
+            
+            Dim best_c1 As Long: best_c1 = 0
+            Dim best_c2 As Long: best_c2 = 0
+            Dim max_V As Long: max_V = -1
+            Dim c1 As Long, c2 As Long
+            
+            Dim c2_max As Long: c2_max = vM_Total
+            If vG_Total < vM_Total Then c2_max = vG_Total
+            
+            For c2 = 0 To c2_max
+                Dim G_prime As Long: G_prime = vG_Total - c2
+                Dim c1_max As Long: c1_max = vD_Total
+                If G_prime < vD_Total Then c1_max = G_prime
+                For c1 = 0 To c1_max
+                    Dim V As Long
+                    V = (c1 + c2) * 2 + (vM_Total - c2) + Int((vD_Total - c1) / 10) * 10
+                    If V > max_V Then
+                        max_V = V
+                        best_c1 = c1
+                        best_c2 = c2
+                    End If
+                Next c1
+            Next c2
+            
+            Quota_Combo = best_c1 + best_c2
+            SL_Dem10_ConLai = vD_Total - best_c1
+            SL_MixFoam_ConLai = vM_Total - best_c2
 
             Dim Quota_Vimatt As Long
             Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
@@ -818,24 +850,40 @@ Private Sub cmd_check_selection_Click()
     Next r
     
                 
-            Dim Quota_Combo As Long
+                        Dim Quota_Combo As Long
             Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
             Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-            If SL_Dem10 >= SL_Ga5Mon Then
-                Quota_Combo = SL_Ga5Mon
-                SL_Dem10_ConLai = SL_Dem10 - SL_Ga5Mon
-                SL_MixFoam_ConLai = SL_MixFoam
-            Else
-                Quota_Combo = SL_Dem10
-                Dim gaLeft2 As Double: gaLeft2 = SL_Ga5Mon - SL_Dem10
-                If SL_MixFoam < gaLeft2 Then
-                    Quota_Combo = Quota_Combo + SL_MixFoam
-                    SL_MixFoam_ConLai = 0
-                Else
-                    Quota_Combo = Quota_Combo + gaLeft2
-                    SL_MixFoam_ConLai = SL_MixFoam - gaLeft2
-                End If
-            End If
+            
+            Dim vG_Total As Long: vG_Total = SL_Ga5Mon
+            Dim vM_Total As Long: vM_Total = SL_MixFoam
+            Dim vD_Total As Long: vD_Total = SL_Dem10
+            
+            Dim best_c1 As Long: best_c1 = 0
+            Dim best_c2 As Long: best_c2 = 0
+            Dim max_V As Long: max_V = -1
+            Dim c1 As Long, c2 As Long
+            
+            Dim c2_max As Long: c2_max = vM_Total
+            If vG_Total < vM_Total Then c2_max = vG_Total
+            
+            For c2 = 0 To c2_max
+                Dim G_prime As Long: G_prime = vG_Total - c2
+                Dim c1_max As Long: c1_max = vD_Total
+                If G_prime < vD_Total Then c1_max = G_prime
+                For c1 = 0 To c1_max
+                    Dim V As Long
+                    V = (c1 + c2) * 2 + (vM_Total - c2) + Int((vD_Total - c1) / 10) * 10
+                    If V > max_V Then
+                        max_V = V
+                        best_c1 = c1
+                        best_c2 = c2
+                    End If
+                Next c1
+            Next c2
+            
+            Quota_Combo = best_c1 + best_c2
+            SL_Dem10_ConLai = vD_Total - best_c1
+            SL_MixFoam_ConLai = vM_Total - best_c2
 
             Dim Quota_Vimatt As Long
             Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
