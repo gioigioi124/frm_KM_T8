@@ -17,37 +17,63 @@ Attribute VB_Exposed = False
 
 Option Explicit
 
-Function IsValidGa(maHH As String, tenHH As String) As Boolean
-    Dim p As String
-    p = Left(maHH, 2)
-    If p = "91" Or p = "88" Or p = "87" Then
-        Dim t As String
-        t = UCase(tenHH)
-        If InStr(1, t, "TM") > 0 Or InStr(1, t, "TMD") > 0 Or InStr(1, t, "TP") > 0 Or _
-        InStr(1, t, "ST") > 0 Or InStr(1, t, "SD") > 0 Or InStr(1, t, "TD") > 0 Or InStr(1, t, "TE") > 0 Then
-        IsValidGa = True
-        Exit Function
+Const DEM_NHOM1 = "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124,6501,6601,6801,6811,6504,6604,6503,6603,6506,6606,6508,6608,13235,13335,13224,13324,7700,7900"
+Const DEM_NHOM2 = "6008,6706,6106,6003,6703,6103"
+
+Function IsHangThanhLy(maHH As String, tenHH As String) As Boolean
+    Dim p As String: p = Left(maHH, 2)
+    If p = "91" Or p = "88" Or p = "87" Or p = "95" Or p = "96" Or p = "93" Or p = "97" Then
+        Dim t As String: t = UCase(tenHH & " " & maHH)
+        If InStr(1, t, "TL") > 0 Or InStr(1, t, "CI") > 0 Or InStr(1, t, "PI") > 0 Then
+            IsHangThanhLy = True
+            Exit Function
+        End If
     End If
-End If
-IsValidGa = False
+    IsHangThanhLy = False
 End Function
 
-Function GetGaFabricCode(tenHH As String) As String
-    Dim t As String: t = UCase(tenHH)
-    If InStr(1, t, "TMD") > 0 Then GetGaFabricCode = "TMD": Exit Function
-    If InStr(1, t, "TM") > 0 Then GetGaFabricCode = "TM": Exit Function
-    If InStr(1, t, "TP") > 0 Then GetGaFabricCode = "TP": Exit Function
-    If InStr(1, t, "ST") > 0 Then GetGaFabricCode = "ST": Exit Function
-    If InStr(1, t, "SD") > 0 Then GetGaFabricCode = "SD": Exit Function
-    If InStr(1, t, "TD") > 0 Then GetGaFabricCode = "TD": Exit Function
-    If InStr(1, t, "TE") > 0 Then GetGaFabricCode = "TE": Exit Function
-    GetGaFabricCode = ""
+Function IsValidGa(maHH As String, tenHH As String) As Boolean
+    Dim p As String: p = Left(maHH, 2)
+    If p = "91" Or p = "88" Or p = "87" Or p = "95" Or p = "96" Or p = "93" Or p = "97" Then
+        If IsHangThanhLy(maHH, tenHH) Then
+            IsValidGa = False
+            Exit Function
+        End If
+        Dim t As String: t = UCase(tenHH & " " & maHH)
+        If InStr(1, t, "TM") > 0 Or InStr(1, t, "TMD") > 0 Or InStr(1, t, "TP") > 0 Or _
+           InStr(1, t, "ST") > 0 Or InStr(1, t, "SD") > 0 Or InStr(1, t, "TD") > 0 Or _
+           InStr(1, t, "TE") > 0 Then
+            IsValidGa = True
+            Exit Function
+        End If
+    End If
+    IsValidGa = False
 End Function
 
-Function GetGaTypeStr(prefix As String) As String
-    If prefix = "91" Then GetGaTypeStr = "Ga Bo"
-    If prefix = "88" Then GetGaTypeStr = "Ga Chun"
-    If prefix = "87" Then GetGaTypeStr = "Ga Chun Chan"
+Function IsGaBoTL(maHH As String, tenHH As String) As Boolean
+    IsGaBoTL = IsHangThanhLy(maHH, tenHH)
+End Function
+
+Function IsGaBoSD(maHH As String, tenHH As String) As Boolean
+    If Left(maHH, 2) = "91" And Not IsHangThanhLy(maHH, tenHH) Then
+        Dim t As String: t = UCase(tenHH & " " & maHH)
+        If InStr(1, t, "SD") > 0 Or InStr(1, t, "TD") > 0 Or InStr(1, t, "TE") > 0 Then
+            IsGaBoSD = True
+            Exit Function
+        End If
+    End If
+    IsGaBoSD = False
+End Function
+
+Function IsGaBoTM(maHH As String, tenHH As String) As Boolean
+    If Left(maHH, 2) = "91" And Not IsHangThanhLy(maHH, tenHH) Then
+        Dim t As String: t = UCase(tenHH & " " & maHH)
+        If InStr(1, t, "TM") > 0 Or InStr(1, t, "TMD") > 0 Or InStr(1, t, "TP") > 0 Or InStr(1, t, "ST") > 0 Then
+            IsGaBoTM = True
+            Exit Function
+        End If
+    End If
+    IsGaBoTM = False
 End Function
 
 Function MatchPrefix(ma As String, lst As String) As Boolean
@@ -100,17 +126,17 @@ Private Sub UserForm_Initialize()
     For i = 1 To UBound(BaoCao, 1)
         maKM = CStr(BaoCao(i, colMaHH))
         tTenHH = CStr(BaoCao(i, colTenHH))
+        Dim vGia As Double: vGia = Val(CStr(BaoCao(i, colGia)))
         isKM = False
-        ' Ruot goi Vimatt
-        If maKM = "920206045065" And Val(CStr(BaoCao(i, colGia))) <= 1000 Then isKM = True
-        ' Vo goi CI
-        If Left(maKM, 4) = "9625" And InStr(1, maKM, "045065") > 0 And InStr(1, tTenHH, "CI", vbTextCompare) > 0 And Val(CStr(BaoCao(i, colGia))) <= 1000 Then isKM = True
-        ' Ga chun chan 160x200 TM / TMD
-        If Left(maKM, 2) = "87" And InStr(1, maKM, "160200") > 0 And (InStr(1, tTenHH, "TM", vbTextCompare) > 0 Or InStr(1, tTenHH, "TMD", vbTextCompare) > 0) And Val(CStr(BaoCao(i, colGia))) <= 1000 Then isKM = True
-        ' Ruot goi (Rule 6)
-        If Left(maKM, 6) = "920206" And Val(CStr(BaoCao(i, colGia))) <= 1000 Then isKM = True
-        ' Ga khac (Rule 8)
-        If IsValidGa(maKM, tTenHH) And Val(CStr(BaoCao(i, colGia))) <= 1000 Then isKM = True
+        If vGia <= 1000 Then
+            If maKM = "920206045065" Then isKM = True
+            If maKM = "92020604506512" Then isKM = True
+            If (Left(maKM, 2) = "91" Or Left(maKM, 2) = "88" Or Left(maKM, 2) = "87" Or _
+                Left(maKM, 2) = "95" Or Left(maKM, 2) = "96" Or Left(maKM, 2) = "93" Or _
+                Left(maKM, 2) = "97") And Not IsHangThanhLy(maKM, tTenHH) Then isKM = True
+            If Left(maKM, 6) = "980106" Then isKM = True
+            If Left(maKM, 6) = "920206" Then isKM = True
+        End If
         If isKM Then
             pDate = BaoCao(i, colNgay)
             If Not IsDate(pDate) Then GoTo SkipRow1
@@ -123,202 +149,182 @@ Private Sub UserForm_Initialize()
             orderKey = pDate & "_" & pMaKH & "_" & pHD
             If InStr(1, processedOrders, "|" & orderKey & "|") > 0 Then GoTo SkipRow1
             processedOrders = processedOrders & orderKey & "|"
-            Dim SL_LoXo As Long: SL_LoXo = 0 'so luong lo xo mua
-            Dim SL_Nhom1 As Long: SL_Nhom1 = 0 'so luong dem vo khong chan
-            Dim SL_Nhom2 As Long: SL_Nhom2 = 0 'so luong dem vo khong chan fly va see
-            Dim SL_Nhom3 As Long: SL_Nhom3 = 0 'so luong dem vo chan
-            Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0 'so luong ga 5 mon
-            Dim Tong_RuotGoi As Long: Tong_RuotGoi = 0 'tong so ruot goi
-            Dim SL_Dem10 As Double: SL_Dem10 = 0
-            Dim SL_MixFoam As Double: SL_MixFoam = 0
-            Dim dictGaMua As Object: Set dictGaMua = CreateObject("Scripting.Dictionary")
-            Dim dictGaKM As Object: Set dictGaKM = CreateObject("Scripting.Dictionary")
-            Dim SL_GaBo_Mua As Double: SL_GaBo_Mua = 0
-            Dim SL_GaChun_Mua As Double: SL_GaChun_Mua = 0
-            Dim SL_GaChunChan_Mua As Double: SL_GaChunChan_Mua = 0
-            Dim KM_Vimatt As Double: KM_Vimatt = 0 'km goi vimatt
-            Dim KM_VoGoiCI As Double: KM_VoGoiCI = 0 'km vo goi ci
-            Dim KM_GaChunChan As Double: KM_GaChunChan = 0 'km ga chun chan
+            
+            Dim SL_LoXo As Long: SL_LoXo = 0
+            Dim SL_DemNhom1 As Long: SL_DemNhom1 = 0
+            Dim SL_DemNhom2 As Long: SL_DemNhom2 = 0
+            Dim SL_GaBo_SD As Double: SL_GaBo_SD = 0
+            Dim SL_GaBo_TM As Double: SL_GaBo_TM = 0
+            Dim SL_GaBo_Khac As Double: SL_GaBo_Khac = 0
+            Dim SL_Mua_88 As Double: SL_Mua_88 = 0
+            Dim SL_Mua_87 As Double: SL_Mua_87 = 0
+            Dim SL_Mua_95 As Double: SL_Mua_95 = 0
+            Dim SL_Mua_96 As Double: SL_Mua_96 = 0
+            Dim SL_Mua_93 As Double: SL_Mua_93 = 0
+            Dim SL_Mua_97 As Double: SL_Mua_97 = 0
+            Dim SL_RuotChan_Mua As Double: SL_RuotChan_Mua = 0
+            Dim Tong_RuotGoi_Mua As Double: Tong_RuotGoi_Mua = 0
+            Dim dictRuotGoiMua As Object: Set dictRuotGoiMua = CreateObject("Scripting.Dictionary")
+            
+            Dim KM_Vimatt As Double: KM_Vimatt = 0
+            Dim KM_Alias As Double: KM_Alias = 0
             Dim KM_GaBo As Double: KM_GaBo = 0
-            Dim KM_GaChun As Double: KM_GaChun = 0
-            Dim KM_GaChunChanKhac As Double: KM_GaChunChanKhac = 0
-            Dim SL_Ga_KM_50_Khac_C As Double: SL_Ga_KM_50_Khac_C = 0
-            Dim dictRuotGoiMua As Object 'cac loai ruot goi mua
-            Set dictRuotGoiMua = CreateObject("Scripting.Dictionary")
-            Dim dictRuotGoiKM As Object 'cac loai ruot goi KM
-            Set dictRuotGoiKM = CreateObject("Scripting.Dictionary")
-            ' Tinh tong khuyen mai va hang mua trong don
+            Dim KM_88 As Double: KM_88 = 0
+            Dim KM_87 As Double: KM_87 = 0
+            Dim KM_95 As Double: KM_95 = 0
+            Dim KM_96 As Double: KM_96 = 0
+            Dim KM_93 As Double: KM_93 = 0
+            Dim KM_97 As Double: KM_97 = 0
+            Dim KM_RuotChan As Double: KM_RuotChan = 0
+            Dim dictRuotGoiKM As Object: Set dictRuotGoiKM = CreateObject("Scripting.Dictionary")
+            
             For j = 1 To UBound(BaoCao, 1)
-                If BaoCao(j, colNgay) = pDate And CStr(BaoCao(j, colMaKH)) = pMaKH And CStr(BaoCao(j, colHD)) = pHD Then 'kiem tra ngay mua va KH va ma HD
+                If BaoCao(j, colNgay) = pDate And CStr(BaoCao(j, colMaKH)) = pMaKH And CStr(BaoCao(j, colHD)) = pHD Then
                     tMaHH = CStr(BaoCao(j, colMaHH))
                     tTenHH = CStr(BaoCao(j, colTenHH))
-                    Dim vGia As Double: vGia = Val(CStr(BaoCao(j, colGia)))
-                    Dim vSL As Double: vSL = Val(CStr(BaoCao(j, colSL)))
-                    If vGia <= 1000 Then    'kiem tra xem day co phai hang KM
+                    Dim vG As Double: vG = Val(CStr(BaoCao(j, colGia)))
+                    Dim vS As Double: vS = Val(CStr(BaoCao(j, colSL)))
+                    If vG <= 1000 Then
                         If tMaHH = "920206045065" Then
-                            KM_Vimatt = KM_Vimatt + vSL
-                        ElseIf Left(tMaHH, 4) = "9625" And InStr(1, tMaHH, "045065") > 0 And InStr(1, tTenHH, "CI", vbTextCompare) > 0 Then
-                            KM_VoGoiCI = KM_VoGoiCI + vSL
-                        ElseIf Left(tMaHH, 2) = "87" And InStr(1, tMaHH, "160200") > 0 And (InStr(1, tTenHH, "TM", vbTextCompare) > 0 Or InStr(1, tTenHH, "TMD", vbTextCompare) > 0) Then
-                            KM_GaChunChan = KM_GaChunChan + vSL
-                        ElseIf Left(tMaHH, 6) = "920206" And tMaHH <> "920206045065" Then
-                            dictRuotGoiKM(tMaHH) = dictRuotGoiKM(tMaHH) + vSL
-                        ElseIf IsValidGa(tMaHH, tTenHH) Then
-                            Dim p_km As String: p_km = Left(tMaHH, 2)
-                            Dim fCodeKM As String: fCodeKM = GetGaFabricCode(tTenHH)
-                            If fCodeKM <> "" Then
-                                Dim gKeyKM As String: gKeyKM = GetGaTypeStr(p_km) & " " & fCodeKM
-                                dictGaKM(gKeyKM) = dictGaKM(gKeyKM) + vSL
-                            End If
-                            If p_km = "91" Then KM_GaBo = KM_GaBo + vSL
-                            If p_km = "88" Then KM_GaChun = KM_GaChun + vSL
-                            If p_km = "87" Then KM_GaChunChanKhac = KM_GaChunChanKhac + vSL
+                            KM_Vimatt = KM_Vimatt + vS
+                        ElseIf tMaHH = "92020604506512" Then
+                            KM_Alias = KM_Alias + vS
+                        ElseIf Left(tMaHH, 2) = "91" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_GaBo = KM_GaBo + vS
+                        ElseIf Left(tMaHH, 2) = "88" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_88 = KM_88 + vS
+                        ElseIf Left(tMaHH, 2) = "87" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_87 = KM_87 + vS
+                        ElseIf Left(tMaHH, 2) = "95" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_95 = KM_95 + vS
+                        ElseIf Left(tMaHH, 2) = "96" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_96 = KM_96 + vS
+                        ElseIf Left(tMaHH, 2) = "93" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_93 = KM_93 + vS
+                        ElseIf Left(tMaHH, 2) = "97" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            KM_97 = KM_97 + vS
+                        ElseIf Left(tMaHH, 6) = "980106" Then
+                            KM_RuotChan = KM_RuotChan + vS
+                        ElseIf Left(tMaHH, 6) = "920206" Then
+                            dictRuotGoiKM(tMaHH) = dictRuotGoiKM(tMaHH) + vS
                         End If
-                        Else                    'kiem tra xem day co phai hang mua
+                    Else
                         prefix = Left(tMaHH, 2)
                         If prefix = "80" Or prefix = "81" Then
-                            SL_LoXo = SL_LoXo + vSL
+                            SL_LoXo = SL_LoXo + vS
+                        ElseIf MatchPrefix(tMaHH, DEM_NHOM1) Then
+                            SL_DemNhom1 = SL_DemNhom1 + vS
+                        ElseIf MatchPrefix(tMaHH, DEM_NHOM2) Then
+                            SL_DemNhom2 = SL_DemNhom2 + vS
                         End If
-                        If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then
-                            SL_Nhom1 = SL_Nhom1 + vSL
-                        End If
-                        If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then
-                            SL_Nhom2 = SL_Nhom2 + vSL
-                        End If
-                        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324,6508,6608,7700,7900") Then
-                            SL_Nhom3 = SL_Nhom3 + vSL
-                        End If
-                        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324") Then
-                            SL_Dem10 = SL_Dem10 + vSL
-                        End If
-                        If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then
-                            SL_MixFoam = SL_MixFoam + vSL
-                        End If
-                        If IsValidGa(tMaHH, tTenHH) Then
-                            Dim p_mua As String: p_mua = Left(tMaHH, 2)
-                            Dim fCodeMua As String: fCodeMua = GetGaFabricCode(tTenHH)
-                            If fCodeMua <> "" Then
-                                Dim gKeyMua As String: gKeyMua = GetGaTypeStr(p_mua) & " " & fCodeMua
-                                dictGaMua(gKeyMua) = dictGaMua(gKeyMua) + vSL
+                        
+                        If prefix = "91" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            If IsGaBoSD(tMaHH, tTenHH) Then
+                                SL_GaBo_SD = SL_GaBo_SD + vS
+                            ElseIf IsGaBoTM(tMaHH, tTenHH) Then
+                                SL_GaBo_TM = SL_GaBo_TM + vS
+                            Else
+                                SL_GaBo_Khac = SL_GaBo_Khac + vS
                             End If
-                            If p_mua = "91" Then SL_GaBo_Mua = SL_GaBo_Mua + vSL
-                            If p_mua = "88" Then SL_GaChun_Mua = SL_GaChun_Mua + vSL
-                            If p_mua = "87" Then SL_GaChunChan_Mua = SL_GaChunChan_Mua + vSL
                         End If
-                        If prefix = "91" Then SL_Ga5Mon = SL_Ga5Mon + vSL   'so luong ga 5 mon
-                        If prefix = "92" And Left(tMaHH, 6) = "920206" Then     'so luong ruot goi mua
-                            Tong_RuotGoi = Tong_RuotGoi + vSL
-                            dictRuotGoiMua(tMaHH) = dictRuotGoiMua(tMaHH) + vSL
+                        
+                        If Not IsHangThanhLy(tMaHH, tTenHH) Then
+                            If prefix = "88" Then SL_Mua_88 = SL_Mua_88 + vS
+                            If prefix = "87" Then SL_Mua_87 = SL_Mua_87 + vS
+                            If prefix = "95" Then SL_Mua_95 = SL_Mua_95 + vS
+                            If prefix = "96" Then SL_Mua_96 = SL_Mua_96 + vS
+                            If prefix = "93" Then SL_Mua_93 = SL_Mua_93 + vS
+                            If prefix = "97" Then SL_Mua_97 = SL_Mua_97 + vS
+                        End If
+                        
+                        If Left(tMaHH, 6) = "980106" Then
+                            SL_RuotChan_Mua = SL_RuotChan_Mua + vS
+                        End If
+                        
+                        If Left(tMaHH, 6) = "920206" Then
+                            Tong_RuotGoi_Mua = Tong_RuotGoi_Mua + vS
+                            dictRuotGoiMua(tMaHH) = dictRuotGoiMua(tMaHH) + vS
                         End If
                     End If
                 End If
             Next j
-            Dim Quota_Combo As Long
-            Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
-            Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-            Dim vG_Total As Long: vG_Total = SL_Ga5Mon
-            Dim vM_Total As Long: vM_Total = SL_MixFoam
-            Dim vD_Total As Long: vD_Total = SL_Dem10
-            Dim best_c1 As Long: best_c1 = 0
-            Dim best_c2 As Long: best_c2 = 0
-            Dim max_V As Long: max_V = -1
-            Dim c1 As Long, c2 As Long
-            Dim c2_max As Long: c2_max = vM_Total
-            If vG_Total < vM_Total Then c2_max = vG_Total
-            For c2 = 0 To c2_max
-                Dim G_prime As Long: G_prime = vG_Total - c2
-                Dim c1_max As Long: c1_max = vD_Total
-                If G_prime < vD_Total Then c1_max = G_prime
-                For c1 = 0 To c1_max
-                    Dim V As Long
-                    V = (c1 + c2) * 2 + (vM_Total - c2) + IIf((vD_Total - c1) >= 10, vD_Total - c1, 0)
-                    If V > max_V Then
-                        max_V = V
-                        best_c1 = c1
-                        best_c2 = c2
-                    End If
-                Next c1
-            Next c2
-            Quota_Combo = best_c1 + best_c2
-            SL_Dem10_ConLai = vD_Total - best_c1
-            SL_MixFoam_ConLai = vM_Total - best_c2
+            
+            Dim Quota_Vimatt_Dem As Long
+            Quota_Vimatt_Dem = (SL_LoXo * 2) + SL_DemNhom1 + Int(SL_DemNhom2 / 2)
+            
+            Dim Total_GaBo_Mua As Double
+            Total_GaBo_Mua = SL_GaBo_SD + SL_GaBo_TM + SL_GaBo_Khac
+            Dim Quota_GaBo As Long: Quota_GaBo = Int(Total_GaBo_Mua / 10)
+            
+            Dim Quota_Alias As Double: Quota_Alias = SL_GaBo_SD
+            Dim remGaBoAfterFree As Double: remGaBoAfterFree = Total_GaBo_Mua - (KM_GaBo * 10)
+            If remGaBoAfterFree < 0 Then remGaBoAfterFree = 0
+            If Quota_Alias > remGaBoAfterFree Then Quota_Alias = remGaBoAfterFree
+            
+            Dim setsUsedForAlias As Double
+            setsUsedForAlias = KM_Alias
+            If setsUsedForAlias > Quota_Alias Then setsUsedForAlias = Quota_Alias
+            
+            Dim remGaBoForVimatt As Double
+            remGaBoForVimatt = remGaBoAfterFree - setsUsedForAlias
+            If remGaBoForVimatt < 0 Then remGaBoForVimatt = 0
+            
+            Dim Quota_Vimatt_Ga As Double: Quota_Vimatt_Ga = SL_GaBo_TM
+            If Quota_Vimatt_Ga > remGaBoForVimatt Then Quota_Vimatt_Ga = remGaBoForVimatt
+            
             Dim Quota_Vimatt As Long
-            Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-            Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + IIf(SL_Dem10_ConLai >= 10, SL_Dem10_ConLai, 0)
-            Dim errGa50 As String: errGa50 = ""
-            Dim dictGaQuota As Object: Set dictGaQuota = CreateObject("Scripting.Dictionary")
-            Dim kg As Variant
-            For Each kg In dictGaMua.Keys
-                If dictGaMua(kg) >= 50 Then dictGaQuota(kg) = Int(dictGaMua(kg) / 10)
-            Next kg
-            Dim totalRemGaChunChan As Double: totalRemGaChunChan = 0
-            For Each kg In dictGaKM.Keys
-                Dim quota As Double: quota = 0
-                If dictGaQuota.Exists(kg) Then quota = dictGaQuota(kg)
-                If dictGaKM(kg) > quota Then
-                    errGa50 = errGa50 & " (Thua " & (dictGaKM(kg) - quota) & " " & kg & ")"
-                ElseIf InStr(1, kg, "Ga Chun Chan") > 0 Then
-                    totalRemGaChunChan = totalRemGaChunChan + (quota - dictGaKM(kg))
-                End If
-            Next kg
-            Dim rem_QuotaGaChunChan As Double: rem_QuotaGaChunChan = totalRemGaChunChan
-            If rem_QuotaGaChunChan > 0 And KM_GaChunChan > 0 Then
-                If KM_GaChunChan >= rem_QuotaGaChunChan Then
-                    KM_GaChunChan = KM_GaChunChan - rem_QuotaGaChunChan
-                    rem_QuotaGaChunChan = 0
-                Else
-                    rem_QuotaGaChunChan = rem_QuotaGaChunChan - KM_GaChunChan
-                    KM_GaChunChan = 0
-                End If
-            End If
-            ' Quy doi tong combo da su dung de KM
-            Dim comboUsed As Double
-            comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
-            ' Phan bo lai KM 920206045065 neu vuot qua quota Vimatt
-            If KM_Vimatt > Quota_Vimatt Then
+            Quota_Vimatt = Quota_Vimatt_Dem + Quota_Vimatt_Ga
+            
+            If KM_Vimatt > Quota_Vimatt And Tong_RuotGoi_Mua >= 200 Then
+                Dim qVimatt200 As Double: qVimatt200 = 0
+                If dictRuotGoiMua.Exists("920206045065") Then qVimatt200 = Int(dictRuotGoiMua("920206045065") / 10)
                 Dim excessV As Double: excessV = KM_Vimatt - Quota_Vimatt
-                Dim comboRemaining As Double: comboRemaining = Quota_Combo - comboUsed
-                If comboRemaining > 0 Then
-                    Dim vimattForCombo As Double: vimattForCombo = comboRemaining * 2
-                    If excessV <= vimattForCombo Then
-                        comboUsed = comboUsed + (excessV / 2)
-                        KM_Vimatt = Quota_Vimatt
-                        excessV = 0
-                    Else
-                        comboUsed = comboUsed + (vimattForCombo / 2)
-                        KM_Vimatt = Quota_Vimatt
-                        excessV = excessV - vimattForCombo
-                    End If
-                End If
-                If excessV > 0 Then
-                    dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV
-                    KM_Vimatt = Quota_Vimatt ' Giu nguyen hoac cap nhat lai cho chac chan
+                If excessV <= qVimatt200 Then
+                    dictRuotGoiKM("920206045065") = excessV
+                    KM_Vimatt = Quota_Vimatt
+                Else
+                    dictRuotGoiKM("920206045065") = qVimatt200
+                    KM_Vimatt = Quota_Vimatt + (excessV - qVimatt200)
                 End If
             End If
+            
+            Dim Quota_88 As Long: Quota_88 = Int(SL_Mua_88 / 10)
+            Dim Quota_87 As Long: Quota_87 = Int(SL_Mua_87 / 10)
+            Dim Quota_95 As Long: Quota_95 = Int(SL_Mua_95 / 10)
+            Dim Quota_96 As Long: Quota_96 = Int(SL_Mua_96 / 10)
+            Dim Quota_93 As Long: Quota_93 = Int(SL_Mua_93 / 10)
+            Dim Quota_97 As Long: Quota_97 = Int(SL_Mua_97 / 10)
+            Dim Quota_RuotChan As Long: Quota_RuotChan = IIf(SL_RuotChan_Mua >= 100, Int(SL_RuotChan_Mua / 100) * 10, 0)
+            
             ListBox1.AddItem Format(pDate, "dd/MM/yyyy") & "|" & pHD & "|" & pMaKH & "|" & pTenKH
             If KM_Vimatt > 0 Then ListBox1.AddItem "                      KM: " & KM_Vimatt & " ruot goi VIMATT"
-            If KM_VoGoiCI > 0 Then ListBox1.AddItem "                      KM: " & KM_VoGoiCI & " vo goi CI"
-            If KM_GaChunChan > 0 Then ListBox1.AddItem "                      KM: " & KM_GaChunChan & " ga chun chan"
+            If KM_Alias > 0 Then ListBox1.AddItem "                      KM: " & KM_Alias & " ruot goi ALIAS"
             If KM_GaBo > 0 Then ListBox1.AddItem "                      KM: " & KM_GaBo & " ga bo"
-            If KM_GaChun > 0 Then ListBox1.AddItem "                      KM: " & KM_GaChun & " ga chun"
-            If KM_GaChunChanKhac > 0 Then ListBox1.AddItem "                      KM: " & KM_GaChunChanKhac & " ga chun chan khac"
+            If KM_88 > 0 Then ListBox1.AddItem "                      KM: " & KM_88 & " ga chun + 2 vo goi"
+            If KM_87 > 0 Then ListBox1.AddItem "                      KM: " & KM_87 & " ga chun chan + 2 vo goi"
+            If KM_95 > 0 Then ListBox1.AddItem "                      KM: " & KM_95 & " ga chun"
+            If KM_96 > 0 Then ListBox1.AddItem "                      KM: " & KM_96 & " vo goi"
+            If KM_93 > 0 Then ListBox1.AddItem "                      KM: " & KM_93 & " vo chan"
+            If KM_97 > 0 Then ListBox1.AddItem "                      KM: " & KM_97 & " chan he / 4 mua"
+            If KM_RuotChan > 0 Then ListBox1.AddItem "                      KM: " & KM_RuotChan & " ruot chan (980106)"
             Dim k As Variant
             For Each k In dictRuotGoiKM.Keys
                 ListBox1.AddItem "                      KM: " & dictRuotGoiKM(k) & " ruot goi " & k
             Next k
+            
             foundItems = False
-            For j = 1 To UBound(BaoCao, 1) 'tim cac dong trong cung 1 hoa don
+            For j = 1 To UBound(BaoCao, 1)
                 If BaoCao(j, colNgay) = pDate And CStr(BaoCao(j, colMaKH)) = pMaKH And CStr(BaoCao(j, colHD)) = pHD And Val(CStr(BaoCao(j, colGia))) > 1000 Then
                     tMaHH = CStr(BaoCao(j, colMaHH))
                     tTenHH = CStr(BaoCao(j, colTenHH))
-                    Dim isP As Boolean: isP = False 'xem mat hang co trong chuong trinh khong de in ra listbox
+                    Dim isP As Boolean: isP = False
                     prefix = Left(tMaHH, 2)
-                    If prefix = "80" Or prefix = "81" Or prefix = "91" Then isP = True
-                    If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then isP = True
-                    If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then isP = True
-                    If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324,6508,6608,7700,7900") Then isP = True
-                    If prefix = "92" And Left(tMaHH, 6) = "920206" Then isP = True
-                    If IsValidGa(tMaHH, tTenHH) Then isP = True
+                    If prefix = "80" Or prefix = "81" Then isP = True
+                    If MatchPrefix(tMaHH, DEM_NHOM1) Then isP = True
+                    If MatchPrefix(tMaHH, DEM_NHOM2) Then isP = True
+                    If (prefix = "91" Or prefix = "88" Or prefix = "87" Or prefix = "95" Or prefix = "96" Or prefix = "93" Or prefix = "97") And Not IsHangThanhLy(tMaHH, tTenHH) Then isP = True
+                    If Left(tMaHH, 6) = "980106" Then isP = True
+                    If Left(tMaHH, 6) = "920206" Then isP = True
                     If isP Then
                         foundItems = True
                         ListBox1.AddItem "     + Mua: " & tMaHH & " - " & tTenHH & " | SL: " & BaoCao(j, colSL)
@@ -328,18 +334,26 @@ Private Sub UserForm_Initialize()
             If Not foundItems Then
                 ListBox1.AddItem "      + (Khong co san pham khop)"
             End If
-            Dim errVimatt As String, errCombo As String, errRuotGoi As String
-            errVimatt = ""
-            errCombo = ""
-            errRuotGoi = ""
+            
+            Dim errVimatt As String, errAlias As String, errGaBo As String, errLe As String, errRuotChan As String, errRuotGoi As String
+            errVimatt = "": errAlias = "": errGaBo = "": errLe = "": errRuotChan = "": errRuotGoi = ""
+            
             If KM_Vimatt > Quota_Vimatt Then errVimatt = " (Sai Vimatt: Quota " & Quota_Vimatt & " nhung KM " & KM_Vimatt & ")"
-            If comboUsed > Quota_Combo Then
-                errCombo = " (Sai Combo Ga/CI: Quota " & Quota_Combo & " combo nhung su dung " & comboUsed & " combo)"
-            End If
-            If Tong_RuotGoi >= 200 Then
+            If KM_Alias > Quota_Alias Then errAlias = " (Sai Alias: Quota " & Quota_Alias & " nhung KM " & KM_Alias & ")"
+            If KM_GaBo > Quota_GaBo Then errGaBo = " (Sai Ga bo 10 tang 1: Quota " & Quota_GaBo & " nhung KM " & KM_GaBo & ")"
+            
+            If KM_88 > Quota_88 Then errLe = errLe & " (Thua " & (KM_88 - Quota_88) & " ga chun+2 vo goi)"
+            If KM_87 > Quota_87 Then errLe = errLe & " (Thua " & (KM_87 - Quota_87) & " ga chun chan+2 vo goi)"
+            If KM_95 > Quota_95 Then errLe = errLe & " (Thua " & (KM_95 - Quota_95) & " ga chun)"
+            If KM_96 > Quota_96 Then errLe = errLe & " (Thua " & (KM_96 - Quota_96) & " vo goi)"
+            If KM_93 > Quota_93 Then errLe = errLe & " (Thua " & (KM_93 - Quota_93) & " vo chan)"
+            If KM_97 > Quota_97 Then errLe = errLe & " (Thua " & (KM_97 - Quota_97) & " chan he/4 mua)"
+            If KM_RuotChan > Quota_RuotChan Then errRuotChan = " (Sai Ruot chan: Quota " & Quota_RuotChan & " nhung KM " & KM_RuotChan & ")"
+            
+            If Tong_RuotGoi_Mua >= 200 Then
                 For Each k In dictRuotGoiKM.Keys
-                    Dim qGoi As Long
-                    qGoi = Int(dictRuotGoiMua(k) / 10)
+                    Dim qGoi As Long: qGoi = 0
+                    If dictRuotGoiMua.Exists(k) Then qGoi = Int(dictRuotGoiMua(k) / 10)
                     If dictRuotGoiKM(k) > qGoi Then
                         errRuotGoi = errRuotGoi & " (Sai Goi " & k & ": Quota " & qGoi & " nhung KM " & dictRuotGoiKM(k) & ")"
                     End If
@@ -350,13 +364,14 @@ Private Sub UserForm_Initialize()
                     totalKMRuotGoi = totalKMRuotGoi + dictRuotGoiKM(k)
                 Next k
                 If totalKMRuotGoi > 0 Then
-                    errRuotGoi = " (Sai Goi: Mua Tong " & Tong_RuotGoi & " < 200 nhung co KM " & totalKMRuotGoi & ")"
+                    errRuotGoi = " (Sai Goi: Mua Tong " & Tong_RuotGoi_Mua & " < 200 nhung co KM " & totalKMRuotGoi & ")"
                 End If
             End If
-            If errVimatt = "" And errCombo = "" And errRuotGoi = "" And errGa50 = "" Then
+            
+            If errVimatt = "" And errAlias = "" And errGaBo = "" And errLe = "" And errRuotChan = "" And errRuotGoi = "" Then
                 ListBox1.AddItem "   =>                                                                                                                                              Chinh xac"
             Else
-                ListBox1.AddItem "   => " & String(40, "#") & " Loi! " & errVimatt & errCombo & errRuotGoi & errGa50 & String(40, "#")
+                ListBox1.AddItem "   => " & String(40, "#") & " Loi! " & errVimatt & errAlias & errGaBo & errLe & errRuotChan & errRuotGoi & String(40, "#")
             End If
             ListBox1.AddItem String(80, "-")
 SkipRow1:
@@ -366,7 +381,6 @@ SkipRow1:
         ListBox1.AddItem "=> Khong co du lieu khuyen mai."
     End If
 End Sub
-'==================================================================================================
 
 Private Sub cmd_check_Click()
     Dim ws As Worksheet
@@ -402,20 +416,16 @@ Private Sub cmd_check_Click()
     For i = 1 To UBound(BaoCao, 1)
         tMaHH = CStr(BaoCao(i, colMaHH))
         tTenHH = CStr(BaoCao(i, colTenHH))
+        Dim vGia As Double: vGia = Val(CStr(BaoCao(i, colGia)))
         isP = False
         prefix = Left(tMaHH, 2)
-        If prefix = "80" Or prefix = "81" Or prefix = "91" Then isP = True
-        If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then isP = True
-        If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then isP = True
-        If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324,6508,6608,7700,7900") Then isP = True
-        If prefix = "92" And Left(tMaHH, 6) = "920206" Then isP = True
-        If IsValidGa(tMaHH, tTenHH) Then isP = True
-        Dim isGiftCharged As Boolean: isGiftCharged = False
-        If tMaHH = "920206045065" And Val(CStr(BaoCao(i, colGia))) > 1000 Then isGiftCharged = True
-        If Left(tMaHH, 4) = "9625" And InStr(1, tMaHH, "045065") > 0 And InStr(1, tTenHH, "CI", vbTextCompare) > 0 And Val(CStr(BaoCao(i, colGia))) > 1000 Then isGiftCharged = True
-        If Left(tMaHH, 2) = "87" And InStr(1, tMaHH, "160200") > 0 And (InStr(1, tTenHH, "TM", vbTextCompare) > 0 Or InStr(1, tTenHH, "TMD", vbTextCompare) > 0) And Val(CStr(BaoCao(i, colGia))) > 1000 Then isGiftCharged = True
-        If IsValidGa(tMaHH, tTenHH) And Val(CStr(BaoCao(i, colGia))) > 1000 Then isGiftCharged = True
-        If isGiftCharged Then isP = True
+        If prefix = "80" Or prefix = "81" Then isP = True
+        If MatchPrefix(tMaHH, DEM_NHOM1) Then isP = True
+        If MatchPrefix(tMaHH, DEM_NHOM2) Then isP = True
+        If (prefix = "91" Or prefix = "88" Or prefix = "87" Or prefix = "95" Or prefix = "96" Or prefix = "93" Or prefix = "97") And Not IsHangThanhLy(tMaHH, tTenHH) Then isP = True
+        If Left(tMaHH, 6) = "980106" Then isP = True
+        If Left(tMaHH, 6) = "920206" Then isP = True
+        
         If isP Then
             pDate = BaoCao(i, colNgay)
             If Not IsDate(pDate) Then GoTo SkipRow2
@@ -428,208 +438,278 @@ Private Sub cmd_check_Click()
             orderKey = pDate & "_" & pMaKH & "_" & pHD
             If InStr(1, processedOrders, "|" & orderKey & "|") > 0 Then GoTo SkipRow2
             processedOrders = processedOrders & orderKey & "|"
+            
             Dim SL_LoXo As Long: SL_LoXo = 0
-            Dim SL_Nhom1 As Long: SL_Nhom1 = 0
-            Dim SL_Nhom2 As Long: SL_Nhom2 = 0
-            Dim SL_Nhom3 As Long: SL_Nhom3 = 0
-            Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0
-            Dim Tong_RuotGoi As Long: Tong_RuotGoi = 0
-            Dim SL_Dem10 As Double: SL_Dem10 = 0
-            Dim SL_MixFoam As Double: SL_MixFoam = 0
-            Dim dictGaMua As Object: Set dictGaMua = CreateObject("Scripting.Dictionary")
-            Dim dictGaKM As Object: Set dictGaKM = CreateObject("Scripting.Dictionary")
-            Dim SL_GaBo_Mua As Double: SL_GaBo_Mua = 0
-            Dim SL_GaChun_Mua As Double: SL_GaChun_Mua = 0
-            Dim SL_GaChunChan_Mua As Double: SL_GaChunChan_Mua = 0
-            Dim KM_Vimatt As Double: KM_Vimatt = 0
-            Dim KM_VoGoiCI As Double: KM_VoGoiCI = 0
-            Dim KM_GaChunChan As Double: KM_GaChunChan = 0
-            Dim KM_GaBo As Double: KM_GaBo = 0
-            Dim KM_GaChun As Double: KM_GaChun = 0
-            Dim KM_GaChunChanKhac As Double: KM_GaChunChanKhac = 0
-            Dim SL_Ga_KM_50_Khac_C As Double: SL_Ga_KM_50_Khac_C = 0
+            Dim SL_DemNhom1 As Long: SL_DemNhom1 = 0
+            Dim SL_DemNhom2 As Long: SL_DemNhom2 = 0
+            Dim SL_GaBo_SD As Double: SL_GaBo_SD = 0
+            Dim SL_GaBo_TM As Double: SL_GaBo_TM = 0
+            Dim SL_GaBo_Khac As Double: SL_GaBo_Khac = 0
+            Dim SL_Mua_88 As Double: SL_Mua_88 = 0
+            Dim SL_Mua_87 As Double: SL_Mua_87 = 0
+            Dim SL_Mua_95 As Double: SL_Mua_95 = 0
+            Dim SL_Mua_96 As Double: SL_Mua_96 = 0
+            Dim SL_Mua_93 As Double: SL_Mua_93 = 0
+            Dim SL_Mua_97 As Double: SL_Mua_97 = 0
+            Dim SL_RuotChan_Mua As Double: SL_RuotChan_Mua = 0
+            Dim Tong_RuotGoi_Mua As Double: Tong_RuotGoi_Mua = 0
             Dim dictRuotGoiMua As Object: Set dictRuotGoiMua = CreateObject("Scripting.Dictionary")
+            
+            Dim KM_Vimatt As Double: KM_Vimatt = 0
+            Dim KM_Alias As Double: KM_Alias = 0
+            Dim KM_GaBo As Double: KM_GaBo = 0
+            Dim KM_88 As Double: KM_88 = 0
+            Dim KM_87 As Double: KM_87 = 0
+            Dim KM_95 As Double: KM_95 = 0
+            Dim KM_96 As Double: KM_96 = 0
+            Dim KM_93 As Double: KM_93 = 0
+            Dim KM_97 As Double: KM_97 = 0
+            Dim KM_RuotChan As Double: KM_RuotChan = 0
             Dim dictRuotGoiKM As Object: Set dictRuotGoiKM = CreateObject("Scripting.Dictionary")
+            
             Dim KM_Vimatt_C As Double: KM_Vimatt_C = 0
-            Dim KM_VoGoiCI_C As Double: KM_VoGoiCI_C = 0
-            Dim KM_GaChunChan_C As Double: KM_GaChunChan_C = 0
+            Dim KM_Alias_C As Double: KM_Alias_C = 0
+            Dim KM_GaBo_C As Double: KM_GaBo_C = 0
+            Dim KM_88_C As Double: KM_88_C = 0
+            Dim KM_87_C As Double: KM_87_C = 0
+            Dim KM_95_C As Double: KM_95_C = 0
+            Dim KM_96_C As Double: KM_96_C = 0
+            Dim KM_93_C As Double: KM_93_C = 0
+            Dim KM_97_C As Double: KM_97_C = 0
+            Dim KM_RuotChan_C As Double: KM_RuotChan_C = 0
+            Dim dictRuotGoi_C As Object: Set dictRuotGoi_C = CreateObject("Scripting.Dictionary")
+            
             For j = 1 To UBound(BaoCao, 1)
                 If BaoCao(j, colNgay) = pDate And CStr(BaoCao(j, colMaKH)) = pMaKH And CStr(BaoCao(j, colHD)) = pHD Then
                     Dim t2 As String: t2 = CStr(BaoCao(j, colMaHH))
                     Dim ten2 As String: ten2 = CStr(BaoCao(j, colTenHH))
                     Dim vG As Double: vG = Val(CStr(BaoCao(j, colGia)))
                     Dim vS As Double: vS = Val(CStr(BaoCao(j, colSL)))
+                    
                     If t2 = "920206045065" Then
                         If vG <= 1000 Then KM_Vimatt = KM_Vimatt + vS Else KM_Vimatt_C = KM_Vimatt_C + vS
-                    End If
-                    If Left(t2, 4) = "9625" And InStr(1, t2, "045065") > 0 And InStr(1, ten2, "CI", vbTextCompare) > 0 Then
-                        If vG <= 1000 Then KM_VoGoiCI = KM_VoGoiCI + vS Else KM_VoGoiCI_C = KM_VoGoiCI_C + vS
-                    End If
-                    If Left(t2, 2) = "87" And InStr(1, t2, "160200") > 0 And (InStr(1, ten2, "TM", vbTextCompare) > 0 Or InStr(1, ten2, "TMD", vbTextCompare) > 0) Then
-                        If vG <= 1000 Then KM_GaChunChan = KM_GaChunChan + vS Else KM_GaChunChan_C = KM_GaChunChan_C + vS
-                    ElseIf IsValidGa(t2, ten2) Then
+                    ElseIf t2 = "92020604506512" Then
+                        If vG <= 1000 Then KM_Alias = KM_Alias + vS Else KM_Alias_C = KM_Alias_C + vS
+                    ElseIf Left(t2, 2) = "91" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_GaBo = KM_GaBo + vS Else KM_GaBo_C = KM_GaBo_C + vS
+                    ElseIf Left(t2, 2) = "88" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_88 = KM_88 + vS Else KM_88_C = KM_88_C + vS
+                    ElseIf Left(t2, 2) = "87" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_87 = KM_87 + vS Else KM_87_C = KM_87_C + vS
+                    ElseIf Left(t2, 2) = "95" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_95 = KM_95 + vS Else KM_95_C = KM_95_C + vS
+                    ElseIf Left(t2, 2) = "96" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_96 = KM_96 + vS Else KM_96_C = KM_96_C + vS
+                    ElseIf Left(t2, 2) = "93" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_93 = KM_93 + vS Else KM_93_C = KM_93_C + vS
+                    ElseIf Left(t2, 2) = "97" And Not IsHangThanhLy(t2, ten2) Then
+                        If vG <= 1000 Then KM_97 = KM_97 + vS Else KM_97_C = KM_97_C + vS
+                    ElseIf Left(t2, 6) = "980106" Then
+                        If vG <= 1000 Then KM_RuotChan = KM_RuotChan + vS Else KM_RuotChan_C = KM_RuotChan_C + vS
+                    ElseIf Left(t2, 6) = "920206" Then
                         If vG <= 1000 Then
-                            Dim p_km As String: p_km = Left(t2, 2)
-                            If p_km = "91" Then KM_GaBo = KM_GaBo + vS
-                            If p_km = "88" Then KM_GaChun = KM_GaChun + vS
-                            If p_km = "87" Then KM_GaChunChanKhac = KM_GaChunChanKhac + vS
+                            dictRuotGoiKM(t2) = dictRuotGoiKM(t2) + vS
                         Else
-                            SL_Ga_KM_50_Khac_C = SL_Ga_KM_50_Khac_C + vS
+                            dictRuotGoi_C(t2) = dictRuotGoi_C(t2) + vS
                         End If
                     End If
-                    If vG <= 1000 And Left(t2, 6) = "920206" And t2 <> "920206045065" Then
-                        dictRuotGoiKM(t2) = dictRuotGoiKM(t2) + vS
-                    End If
+                    
                     If vG > 1000 Then
                         Dim p2 As String: p2 = Left(t2, 2)
-                        If p2 = "80" Or p2 = "81" Then SL_LoXo = SL_LoXo + vS
-                        If MatchPrefix(t2, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then SL_Nhom1 = SL_Nhom1 + vS
-                        If MatchPrefix(t2, "6008,6706,6106,6003,6703,6103") Then SL_Nhom2 = SL_Nhom2 + vS
-                        If MatchPrefix(t2, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324,6508,6608,7700,7900") Then SL_Nhom3 = SL_Nhom3 + vS
-                        If MatchPrefix(t2, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324") Then SL_Dem10 = SL_Dem10 + vS
-                        If MatchPrefix(t2, "6508,6608,7700,7900") Then SL_MixFoam = SL_MixFoam + vS
-                        If IsValidGa(t2, ten2) Then
-                            Dim p_mua As String: p_mua = Left(t2, 2)
-                            If p_mua = "91" Then SL_GaBo_Mua = SL_GaBo_Mua + vS
-                            If p_mua = "88" Then SL_GaChun_Mua = SL_GaChun_Mua + vS
-                            If p_mua = "87" Then SL_GaChunChan_Mua = SL_GaChunChan_Mua + vS
+                        If p2 = "80" Or p2 = "81" Then
+                            SL_LoXo = SL_LoXo + vS
+                        ElseIf MatchPrefix(t2, DEM_NHOM1) Then
+                            SL_DemNhom1 = SL_DemNhom1 + vS
+                        ElseIf MatchPrefix(t2, DEM_NHOM2) Then
+                            SL_DemNhom2 = SL_DemNhom2 + vS
                         End If
-                        If p2 = "91" Then SL_Ga5Mon = SL_Ga5Mon + vS
-                        If p2 = "92" And Left(t2, 6) = "920206" Then
-                            Tong_RuotGoi = Tong_RuotGoi + vS
+                        
+                        If p2 = "91" And Not IsHangThanhLy(t2, ten2) Then
+                            If IsGaBoSD(t2, ten2) Then
+                                SL_GaBo_SD = SL_GaBo_SD + vS
+                            ElseIf IsGaBoTM(t2, ten2) Then
+                                SL_GaBo_TM = SL_GaBo_TM + vS
+                            Else
+                                SL_GaBo_Khac = SL_GaBo_Khac + vS
+                            End If
+                        End If
+                        
+                        If Not IsHangThanhLy(t2, ten2) Then
+                            If p2 = "88" Then SL_Mua_88 = SL_Mua_88 + vS
+                            If p2 = "87" Then SL_Mua_87 = SL_Mua_87 + vS
+                            If p2 = "95" Then SL_Mua_95 = SL_Mua_95 + vS
+                            If p2 = "96" Then SL_Mua_96 = SL_Mua_96 + vS
+                            If p2 = "93" Then SL_Mua_93 = SL_Mua_93 + vS
+                            If p2 = "97" Then SL_Mua_97 = SL_Mua_97 + vS
+                        End If
+                        
+                        If Left(t2, 6) = "980106" Then
+                            SL_RuotChan_Mua = SL_RuotChan_Mua + vS
+                        End If
+                        
+                        If Left(t2, 6) = "920206" Then
+                            Tong_RuotGoi_Mua = Tong_RuotGoi_Mua + vS
                             dictRuotGoiMua(t2) = dictRuotGoiMua(t2) + vS
                         End If
                     End If
                 End If
             Next j
-            Dim Quota_Combo As Long
-            Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
-            Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-            Dim vG_Total As Long: vG_Total = SL_Ga5Mon
-            Dim vM_Total As Long: vM_Total = SL_MixFoam
-            Dim vD_Total As Long: vD_Total = SL_Dem10
-            Dim best_c1 As Long: best_c1 = 0
-            Dim best_c2 As Long: best_c2 = 0
-            Dim max_V As Long: max_V = -1
-            Dim c1 As Long, c2 As Long
-            Dim c2_max As Long: c2_max = vM_Total
-            If vG_Total < vM_Total Then c2_max = vG_Total
-            For c2 = 0 To c2_max
-                Dim G_prime As Long: G_prime = vG_Total - c2
-                Dim c1_max As Long: c1_max = vD_Total
-                If G_prime < vD_Total Then c1_max = G_prime
-                For c1 = 0 To c1_max
-                    Dim V As Long
-                    V = (c1 + c2) * 2 + (vM_Total - c2) + IIf((vD_Total - c1) >= 10, vD_Total - c1, 0)
-                    If V > max_V Then
-                        max_V = V
-                        best_c1 = c1
-                        best_c2 = c2
-                    End If
-                Next c1
-            Next c2
-            Quota_Combo = best_c1 + best_c2
-            SL_Dem10_ConLai = vD_Total - best_c1
-            SL_MixFoam_ConLai = vM_Total - best_c2
+            
+            Dim Quota_Vimatt_Dem As Long
+            Quota_Vimatt_Dem = (SL_LoXo * 2) + SL_DemNhom1 + Int(SL_DemNhom2 / 2)
+            
+            Dim Total_GaBo_Mua As Double
+            Total_GaBo_Mua = SL_GaBo_SD + SL_GaBo_TM + SL_GaBo_Khac
+            Dim Quota_GaBo As Long: Quota_GaBo = Int(Total_GaBo_Mua / 10)
+            
+            Dim Quota_Alias As Double: Quota_Alias = SL_GaBo_SD
+            Dim remGaBoAfterFree As Double: remGaBoAfterFree = Total_GaBo_Mua - (KM_GaBo * 10)
+            If remGaBoAfterFree < 0 Then remGaBoAfterFree = 0
+            If Quota_Alias > remGaBoAfterFree Then Quota_Alias = remGaBoAfterFree
+            
+            Dim setsUsedForAlias As Double
+            setsUsedForAlias = KM_Alias
+            If setsUsedForAlias > Quota_Alias Then setsUsedForAlias = Quota_Alias
+            
+            Dim remGaBoForVimatt As Double
+            remGaBoForVimatt = remGaBoAfterFree - setsUsedForAlias
+            If remGaBoForVimatt < 0 Then remGaBoForVimatt = 0
+            
+            Dim Quota_Vimatt_Ga As Double: Quota_Vimatt_Ga = SL_GaBo_TM
+            If Quota_Vimatt_Ga > remGaBoForVimatt Then Quota_Vimatt_Ga = remGaBoForVimatt
+            
             Dim Quota_Vimatt As Long
-            Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-            Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + IIf(SL_Dem10_ConLai >= 10, SL_Dem10_ConLai, 0)
-            Dim errGa50 As String: errGa50 = ""
-            Dim dictGaQuota As Object: Set dictGaQuota = CreateObject("Scripting.Dictionary")
-            Dim kg As Variant
-            For Each kg In dictGaMua.Keys
-                If dictGaMua(kg) >= 50 Then dictGaQuota(kg) = Int(dictGaMua(kg) / 10)
-            Next kg
-            Dim totalRemGaChunChan As Double: totalRemGaChunChan = 0
-            For Each kg In dictGaKM.Keys
-                Dim quota As Double: quota = 0
-                If dictGaQuota.Exists(kg) Then quota = dictGaQuota(kg)
-                If dictGaKM(kg) > quota Then
-                    errGa50 = errGa50 & " (Thua " & (dictGaKM(kg) - quota) & " " & kg & ")"
-                ElseIf InStr(1, kg, "Ga Chun Chan") > 0 Then
-                    totalRemGaChunChan = totalRemGaChunChan + (quota - dictGaKM(kg))
-                End If
-            Next kg
-            Dim rem_QuotaGaChunChan As Double: rem_QuotaGaChunChan = totalRemGaChunChan
-            If rem_QuotaGaChunChan > 0 And KM_GaChunChan > 0 Then
-                If KM_GaChunChan >= rem_QuotaGaChunChan Then
-                    KM_GaChunChan = KM_GaChunChan - rem_QuotaGaChunChan
-                    rem_QuotaGaChunChan = 0
-                Else
-                    rem_QuotaGaChunChan = rem_QuotaGaChunChan - KM_GaChunChan
-                    KM_GaChunChan = 0
-                End If
-            End If
-            Dim comboUsed As Double: comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
-            If KM_Vimatt > Quota_Vimatt Then
+            Quota_Vimatt = Quota_Vimatt_Dem + Quota_Vimatt_Ga
+            
+            If KM_Vimatt > Quota_Vimatt And Tong_RuotGoi_Mua >= 200 Then
+                Dim qVimatt200 As Double: qVimatt200 = 0
+                If dictRuotGoiMua.Exists("920206045065") Then qVimatt200 = Int(dictRuotGoiMua("920206045065") / 10)
                 Dim excessV2 As Double: excessV2 = KM_Vimatt - Quota_Vimatt
-                Dim comboRemaining2 As Double: comboRemaining2 = Quota_Combo - comboUsed
-                If comboRemaining2 > 0 Then
-                    Dim vimattForCombo2 As Double: vimattForCombo2 = comboRemaining2 * 2
-                    If excessV2 <= vimattForCombo2 Then
-                        comboUsed = comboUsed + (excessV2 / 2)
-                        KM_Vimatt = Quota_Vimatt
-                        excessV2 = 0
-                    Else
-                        comboUsed = comboUsed + (vimattForCombo2 / 2)
-                        KM_Vimatt = Quota_Vimatt
-                        excessV2 = excessV2 - vimattForCombo2
-                    End If
-                End If
-                If excessV2 > 0 Then
-                    dictRuotGoiKM("920206045065") = dictRuotGoiKM("920206045065") + excessV2
+                If excessV2 <= qVimatt200 Then
+                    dictRuotGoiKM("920206045065") = excessV2
                     KM_Vimatt = Quota_Vimatt
+                Else
+                    dictRuotGoiKM("920206045065") = qVimatt200
+                    KM_Vimatt = Quota_Vimatt + (excessV2 - qVimatt200)
                 End If
             End If
+            
+            Dim Quota_88 As Long: Quota_88 = Int(SL_Mua_88 / 10)
+            Dim Quota_87 As Long: Quota_87 = Int(SL_Mua_87 / 10)
+            Dim Quota_95 As Long: Quota_95 = Int(SL_Mua_95 / 10)
+            Dim Quota_96 As Long: Quota_96 = Int(SL_Mua_96 / 10)
+            Dim Quota_93 As Long: Quota_93 = Int(SL_Mua_93 / 10)
+            Dim Quota_97 As Long: Quota_97 = Int(SL_Mua_97 / 10)
+            Dim Quota_RuotChan As Long: Quota_RuotChan = IIf(SL_RuotChan_Mua >= 100, Int(SL_RuotChan_Mua / 100) * 10, 0)
+            
             Dim hasError As Boolean: hasError = False
             Dim errMsg As String: errMsg = ""
+            
             If Quota_Vimatt > KM_Vimatt And KM_Vimatt_C > 0 Then
                 hasError = True
                 errMsg = errMsg & "=> Loi Vimatt: Co " & Quota_Vimatt & " quota nhung chi KM " & KM_Vimatt & vbCrLf
                 errMsg = errMsg & "   + Phat hien " & KM_Vimatt_C & " ruot goi Vimatt bi tinh tien!" & vbCrLf
             End If
-            If Quota_Combo > comboUsed And (KM_VoGoiCI_C > 0 Or KM_GaChunChan_C > 0 Or KM_Vimatt_C > 0) Then
+            
+            If Quota_Alias > KM_Alias And KM_Alias_C > 0 Then
                 hasError = True
-                errMsg = errMsg & "=> Loi Combo Ga/CI: Co " & Quota_Combo & " combo nhung moi tang cho " & comboUsed & " combo" & vbCrLf
-                If KM_VoGoiCI_C > 0 Then errMsg = errMsg & "   + Phat hien " & KM_VoGoiCI_C & " vo goi CI bi tinh tien!" & vbCrLf
-                If KM_GaChunChan_C > 0 Then errMsg = errMsg & "   + Phat hien " & KM_GaChunChan_C & " ga chun chan bi tinh tien!" & vbCrLf
-                If KM_Vimatt_C > 0 Then errMsg = errMsg & "   + Phat hien " & KM_Vimatt_C & " ruot goi Vimatt bi tinh tien!" & vbCrLf
+                errMsg = errMsg & "=> Loi Alias: Co " & Quota_Alias & " quota nhung chi KM " & KM_Alias & vbCrLf
+                errMsg = errMsg & "   + Phat hien " & KM_Alias_C & " ruot goi Alias bi tinh tien!" & vbCrLf
             End If
-            Dim missingGa As Boolean: missingGa = False
-            If rem_QuotaGaChunChan > 0 Then missingGa = True
-            Dim kg2 As Variant
-            For Each kg2 In dictGaQuota.Keys
-                Dim km_val As Double: km_val = 0
-                If dictGaKM.Exists(kg2) Then km_val = dictGaKM(kg2)
-                If dictGaQuota(kg2) > km_val And InStr(1, kg2, "Ga Chun Chan") = 0 Then missingGa = True
-            Next kg2
-            If missingGa Then
+            
+            If Quota_GaBo > KM_GaBo And KM_GaBo_C > 0 Then
                 hasError = True
-                errMsg = errMsg & "=> Loi Ga tang: Co quota tang Ga nhung chua duoc tang du" & vbCrLf
-                If SL_Ga_KM_50_Khac_C > 0 Then errMsg = errMsg & "   + Phat hien " & SL_Ga_KM_50_Khac_C & " bo Ga khac bi tinh tien!" & vbCrLf
-                If KM_GaChunChan_C > 0 Then errMsg = errMsg & "   + Phat hien " & KM_GaChunChan_C & " ga chun chan bi tinh tien!" & vbCrLf
+                errMsg = errMsg & "=> Loi Ga bo (10 tang 1): Co " & Quota_GaBo & " quota nhung chi KM " & KM_GaBo & vbCrLf
+                errMsg = errMsg & "   + Phat hien " & KM_GaBo_C & " bo Ga bo bi tinh tien!" & vbCrLf
             End If
-            Dim totalRuotGoiKM As Double: totalRuotGoiKM = 0
-            Dim k As Variant
-            For Each k In dictRuotGoiKM.Keys
-                totalRuotGoiKM = totalRuotGoiKM + dictRuotGoiKM(k)
-            Next k
-            If totalRuotGoiKM > Tong_RuotGoi Then
+            
+            If Quota_88 > KM_88 And KM_88_C > 0 Then
                 hasError = True
-                errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (totalRuotGoiKM - Tong_RuotGoi) & " ruot goi KM so voi so luong ruot goi mua (" & Tong_RuotGoi & ")!" & vbCrLf
+                errMsg = errMsg & "=> Loi Ga chun+2 vo goi (88): Co " & Quota_88 & " quota nhung chi KM " & KM_88 & " (Phat hien " & KM_88_C & " bi tinh tien!)" & vbCrLf
             End If
-            If comboUsed > Quota_Combo Then
+            If Quota_87 > KM_87 And KM_87_C > 0 Then
                 hasError = True
-                errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (comboUsed - Quota_Combo) & " combo KM so voi quota duoc huong (" & Quota_Combo & ")!" & vbCrLf
+                errMsg = errMsg & "=> Loi Ga chun chan+2 vo goi (87): Co " & Quota_87 & " quota nhung chi KM " & KM_87 & " (Phat hien " & KM_87_C & " bi tinh tien!)" & vbCrLf
             End If
+            If Quota_95 > KM_95 And KM_95_C > 0 Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Ga chun (95): Co " & Quota_95 & " quota nhung chi KM " & KM_95 & " (Phat hien " & KM_95_C & " bi tinh tien!)" & vbCrLf
+            End If
+            If Quota_96 > KM_96 And KM_96_C > 0 Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Vo goi (96): Co " & Quota_96 & " quota nhung chi KM " & KM_96 & " (Phat hien " & KM_96_C & " bi tinh tien!)" & vbCrLf
+            End If
+            If Quota_93 > KM_93 And KM_93_C > 0 Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Vo chan (93): Co " & Quota_93 & " quota nhung chi KM " & KM_93 & " (Phat hien " & KM_93_C & " bi tinh tien!)" & vbCrLf
+            End If
+            If Quota_97 > KM_97 And KM_97_C > 0 Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Chan he/4 mua (97): Co " & Quota_97 & " quota nhung chi KM " & KM_97 & " (Phat hien " & KM_97_C & " bi tinh tien!)" & vbCrLf
+            End If
+            
+            If Quota_RuotChan > KM_RuotChan And KM_RuotChan_C > 0 Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Ruot chan (980106): Co " & Quota_RuotChan & " quota nhung chi KM " & KM_RuotChan & " (Phat hien " & KM_RuotChan_C & " bi tinh tien!)" & vbCrLf
+            End If
+            
+            If Tong_RuotGoi_Mua >= 200 Then
+                Dim k_g As Variant
+                For Each k_g In dictRuotGoiMua.Keys
+                    Dim q_g As Long: q_g = Int(dictRuotGoiMua(k_g) / 10)
+                    Dim km_g As Double: km_g = 0
+                    If dictRuotGoiKM.Exists(k_g) Then km_g = dictRuotGoiKM(k_g)
+                    Dim c_g As Double: c_g = 0
+                    If dictRuotGoi_C.Exists(k_g) Then c_g = dictRuotGoi_C(k_g)
+                    If q_g > km_g And c_g > 0 Then
+                        hasError = True
+                        errMsg = errMsg & "=> Loi Ruot goi " & k_g & ": Co " & q_g & " quota nhung chi KM " & km_g & " (Phat hien " & c_g & " bi tinh tien!)" & vbCrLf
+                    End If
+                Next k_g
+            End If
+            
+            If KM_Vimatt > Quota_Vimatt Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_Vimatt - Quota_Vimatt) & " ruot goi Vimatt!" & vbCrLf
+            End If
+            If KM_Alias > Quota_Alias Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_Alias - Quota_Alias) & " ruot goi Alias!" & vbCrLf
+            End If
+            If KM_GaBo > Quota_GaBo Then
+                hasError = True
+                errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_GaBo - Quota_GaBo) & " bo Ga bo (10 tang 1)!" & vbCrLf
+            End If
+            If KM_88 > Quota_88 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_88 - Quota_88) & " ga chun+2 vo goi (88)!" & vbCrLf
+            End If
+            If KM_87 > Quota_87 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_87 - Quota_87) & " ga chun chan+2 vo goi (87)!" & vbCrLf
+            End If
+            If KM_95 > Quota_95 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_95 - Quota_95) & " ga chun (95)!" & vbCrLf
+            End If
+            If KM_96 > Quota_96 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_96 - Quota_96) & " vo goi (96)!" & vbCrLf
+            End If
+            If KM_93 > Quota_93 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_93 - Quota_93) & " vo chan (93)!" & vbCrLf
+            End If
+            If KM_97 > Quota_97 Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_97 - Quota_97) & " chan he/4 mua (97)!" & vbCrLf
+            End If
+            If KM_RuotChan > Quota_RuotChan Then
+                hasError = True: errMsg = errMsg & "=> Loi Tang Thua: Tang thua " & (KM_RuotChan - Quota_RuotChan) & " ruot chan (980106)!" & vbCrLf
+            End If
+            
             If hasError Then
                 countLoi = countLoi + 1
                 ListBox1.AddItem Format(pDate, "dd/MM/yyyy") & "|" & pHD & "|" & pMaKH & "|" & pTenKH
-                Dim lines() As String, line As Variant
-                lines = Split(errMsg, vbCrLf)
-                For Each line In lines
-                    If Trim(line) <> "" Then ListBox1.AddItem line
-                Next line
+                Dim lines_err() As String, l_err As Variant
+                lines_err = Split(errMsg, vbCrLf)
+                For Each l_err In lines_err
+                    If Trim(l_err) <> "" Then ListBox1.AddItem l_err
+                Next l_err
                 ListBox1.AddItem ""
             End If
 SkipRow2:
@@ -648,7 +728,6 @@ Private Sub ListBox1_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
     Dim idx As Long
     If ListBox1.ListIndex >= 0 Then
         idx = ListBox1.ListIndex
-        ' Quet nguoc len tren de tim dong chua thong tin
         Do While idx >= 0
             selText = ListBox1.List(idx)
             If selText Like "##/##/####|*" Then Exit Do
@@ -671,25 +750,23 @@ Private Sub ListBox1_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
             data = ws.Range("A1:L" & lastRow).Value
             For r = 5 To lastRow
                 If data(r, 1) = pNgay And _
-                data(r, 2) = pHD And _
-                data(r, 10) = pMaKH Then
-                ws.Rows(r).Select
-                With frm_chi_tiet_hd
-                Load frm_chi_tiet_hd
-                .hienThiCach2 pNgay, pHD, pMaKH
-                '.Show
-                End With
-                Exit Sub
-            End If
-        Next r
-        MsgBox "Khong tim thay du lieu hoa don nay tren Sheet!", vbExclamation
-        Exit Sub
+                   data(r, 2) = pHD And _
+                   data(r, 10) = pMaKH Then
+                    ws.Rows(r).Select
+                    With frm_chi_tiet_hd
+                        Load frm_chi_tiet_hd
+                        .hienThiCach2 pNgay, pHD, pMaKH
+                    End With
+                    Exit Sub
+                End If
+            Next r
+            MsgBox "Khong tim thay du lieu hoa don nay tren Sheet!", vbExclamation
+            Exit Sub
 ErrHandler:
-        MsgBox "Loi doc thong tin tu dong nay.", vbExclamation
+            MsgBox "Loi doc thong tin tu dong nay.", vbExclamation
+        End If
     End If
-End If
 End Sub
-'==================================================================================================
 
 Private Sub cmd_check_selection_Click()
     Dim ws As Worksheet
@@ -697,7 +774,7 @@ Private Sub cmd_check_selection_Click()
     Dim area As Range, rw As Range
     Dim dict As Object
     Set dict = CreateObject("Scripting.Dictionary")
-    ' Thu thap cac dong doc nhat tu vung chon
+    
     If TypeName(Selection) <> "Range" Then
         MsgBox "Vui long chon du lieu tren bang tinh."
         Exit Sub
@@ -715,37 +792,57 @@ Private Sub cmd_check_selection_Click()
         MsgBox "Chua chon du lieu hoac du lieu khong hop le."
         Exit Sub
     End If
+    
     Const colMaHH = 4
     Const colTenHH = 3
     Const colSL = 6
     Const colGia = 7
+    
     Dim SL_LoXo As Long: SL_LoXo = 0
-    Dim SL_Nhom1 As Long: SL_Nhom1 = 0
-    Dim SL_Nhom2 As Long: SL_Nhom2 = 0
-    Dim SL_Nhom3 As Long: SL_Nhom3 = 0
-    Dim SL_Ga5Mon As Long: SL_Ga5Mon = 0
-    Dim SL_Dem10 As Double: SL_Dem10 = 0
-    Dim SL_MixFoam As Double: SL_MixFoam = 0
-    Dim dictGaMua As Object: Set dictGaMua = CreateObject("Scripting.Dictionary")
-    Dim dictGaKM As Object: Set dictGaKM = CreateObject("Scripting.Dictionary")
-    Dim SL_GaBo_Mua As Double: SL_GaBo_Mua = 0
-    Dim SL_GaChun_Mua As Double: SL_GaChun_Mua = 0
-    Dim SL_GaChunChan_Mua As Double: SL_GaChunChan_Mua = 0
+    Dim SL_DemNhom1 As Long: SL_DemNhom1 = 0
+    Dim SL_DemNhom2 As Long: SL_DemNhom2 = 0
+    Dim SL_GaBo_SD As Double: SL_GaBo_SD = 0
+    Dim SL_GaBo_TM As Double: SL_GaBo_TM = 0
+    Dim SL_GaBo_Khac As Double: SL_GaBo_Khac = 0
+    Dim SL_Mua_88 As Double: SL_Mua_88 = 0
+    Dim SL_Mua_87 As Double: SL_Mua_87 = 0
+    Dim SL_Mua_95 As Double: SL_Mua_95 = 0
+    Dim SL_Mua_96 As Double: SL_Mua_96 = 0
+    Dim SL_Mua_93 As Double: SL_Mua_93 = 0
+    Dim SL_Mua_97 As Double: SL_Mua_97 = 0
+    Dim SL_RuotChan_Mua As Double: SL_RuotChan_Mua = 0
+    Dim Tong_RuotGoi_Mua As Double: Tong_RuotGoi_Mua = 0
+    Dim dictRuotGoiMua As Object: Set dictRuotGoiMua = CreateObject("Scripting.Dictionary")
+    
     Dim KM_Vimatt As Double: KM_Vimatt = 0
-    Dim KM_VoGoiCI As Double: KM_VoGoiCI = 0
-    Dim KM_GaChunChan As Double: KM_GaChunChan = 0
+    Dim KM_Alias As Double: KM_Alias = 0
     Dim KM_GaBo As Double: KM_GaBo = 0
-    Dim KM_GaChun As Double: KM_GaChun = 0
-    Dim KM_GaChunChanKhac As Double: KM_GaChunChanKhac = 0
-    Dim SL_Ga_KM_50_Khac_C As Double: SL_Ga_KM_50_Khac_C = 0
-    Dim SL_Ga_Mua_50 As Double: SL_Ga_Mua_50 = 0
+    Dim KM_88 As Double: KM_88 = 0
+    Dim KM_87 As Double: KM_87 = 0
+    Dim KM_95 As Double: KM_95 = 0
+    Dim KM_96 As Double: KM_96 = 0
+    Dim KM_93 As Double: KM_93 = 0
+    Dim KM_97 As Double: KM_97 = 0
+    Dim KM_RuotChan As Double: KM_RuotChan = 0
+    Dim dictRuotGoiKM As Object: Set dictRuotGoiKM = CreateObject("Scripting.Dictionary")
+    
     Dim KM_Vimatt_C As Double: KM_Vimatt_C = 0
-    Dim KM_VoGoiCI_C As Double: KM_VoGoiCI_C = 0
-    Dim KM_GaChunChan_C As Double: KM_GaChunChan_C = 0
+    Dim KM_Alias_C As Double: KM_Alias_C = 0
+    Dim KM_GaBo_C As Double: KM_GaBo_C = 0
+    Dim KM_88_C As Double: KM_88_C = 0
+    Dim KM_87_C As Double: KM_87_C = 0
+    Dim KM_95_C As Double: KM_95_C = 0
+    Dim KM_96_C As Double: KM_96_C = 0
+    Dim KM_93_C As Double: KM_93_C = 0
+    Dim KM_97_C As Double: KM_97_C = 0
+    Dim KM_RuotChan_C As Double: KM_RuotChan_C = 0
+    Dim dictRuotGoi_C As Object: Set dictRuotGoi_C = CreateObject("Scripting.Dictionary")
+    
     Dim tMaHH As String, tTenHH As String, prefix As String
     Dim vGia As Double, vSL As Double
     Dim r As Variant
     Dim isP As Boolean
+    
     ListBox1.Clear
     ListBox1.ColumnCount = 1
     ListBox1.ColumnWidths = "100 pt"
@@ -754,208 +851,260 @@ Private Sub cmd_check_selection_Click()
     ListBox1.AddItem String(50, "=")
     ListBox1.AddItem "So dong da chon: " & dict.count
     ListBox1.AddItem ""
-    Dim Tong_RuotGoi As Double: Tong_RuotGoi = 0
-    Dim totalRuotGoiKM As Double: totalRuotGoiKM = 0
+    
     For Each r In dict.Keys
         tMaHH = CStr(ws.Cells(r, colMaHH).Value)
         tTenHH = CStr(ws.Cells(r, colTenHH).Value)
         vGia = Val(CStr(ws.Cells(r, colGia).Value))
         vSL = Val(CStr(ws.Cells(r, colSL).Value))
+        
         If tMaHH = "920206045065" Then
             If vGia <= 1000 Then KM_Vimatt = KM_Vimatt + vSL Else KM_Vimatt_C = KM_Vimatt_C + vSL
-        End If
-        If Left(tMaHH, 4) = "9625" And InStr(1, tMaHH, "045065") > 0 And InStr(1, tTenHH, "CI", vbTextCompare) > 0 Then
-            If vGia <= 1000 Then KM_VoGoiCI = KM_VoGoiCI + vSL Else KM_VoGoiCI_C = KM_VoGoiCI_C + vSL
-        End If
-        If Left(tMaHH, 2) = "87" And InStr(1, tMaHH, "160200") > 0 And (InStr(1, tTenHH, "TM", vbTextCompare) > 0 Or InStr(1, tTenHH, "TMD", vbTextCompare) > 0) Then
-            If vGia <= 1000 Then KM_GaChunChan = KM_GaChunChan + vSL Else KM_GaChunChan_C = KM_GaChunChan_C + vSL
-        ElseIf IsValidGa(tMaHH, tTenHH) Then
+        ElseIf tMaHH = "92020604506512" Then
+            If vGia <= 1000 Then KM_Alias = KM_Alias + vSL Else KM_Alias_C = KM_Alias_C + vSL
+        ElseIf Left(tMaHH, 2) = "91" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_GaBo = KM_GaBo + vSL Else KM_GaBo_C = KM_GaBo_C + vSL
+        ElseIf Left(tMaHH, 2) = "88" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_88 = KM_88 + vSL Else KM_88_C = KM_88_C + vSL
+        ElseIf Left(tMaHH, 2) = "87" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_87 = KM_87 + vSL Else KM_87_C = KM_87_C + vSL
+        ElseIf Left(tMaHH, 2) = "95" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_95 = KM_95 + vSL Else KM_95_C = KM_95_C + vSL
+        ElseIf Left(tMaHH, 2) = "96" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_96 = KM_96 + vSL Else KM_96_C = KM_96_C + vSL
+        ElseIf Left(tMaHH, 2) = "93" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_93 = KM_93 + vSL Else KM_93_C = KM_93_C + vSL
+        ElseIf Left(tMaHH, 2) = "97" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+            If vGia <= 1000 Then KM_97 = KM_97 + vSL Else KM_97_C = KM_97_C + vSL
+        ElseIf Left(tMaHH, 6) = "980106" Then
+            If vGia <= 1000 Then KM_RuotChan = KM_RuotChan + vSL Else KM_RuotChan_C = KM_RuotChan_C + vSL
+        ElseIf Left(tMaHH, 6) = "920206" Then
             If vGia <= 1000 Then
-                Dim p_km As String: p_km = Left(tMaHH, 2)
-                If p_km = "91" Then KM_GaBo = KM_GaBo + vSL
-                If p_km = "88" Then KM_GaChun = KM_GaChun + vSL
-                If p_km = "87" Then KM_GaChunChanKhac = KM_GaChunChanKhac + vSL
+                dictRuotGoiKM(tMaHH) = dictRuotGoiKM(tMaHH) + vSL
             Else
-                SL_Ga_KM_50_Khac_C = SL_Ga_KM_50_Khac_C + vSL
+                dictRuotGoi_C(tMaHH) = dictRuotGoi_C(tMaHH) + vSL
             End If
         End If
-        If vGia <= 1000 And Left(tMaHH, 6) = "920206" And tMaHH <> "920206045065" Then
-            totalRuotGoiKM = totalRuotGoiKM + vSL
-        End If
+        
         If vGia > 1000 Then
             prefix = Left(tMaHH, 2)
             isP = False
             If prefix = "80" Or prefix = "81" Then
                 SL_LoXo = SL_LoXo + vSL
                 isP = True
-            End If
-            If MatchPrefix(tMaHH, "6010,6704,6104,6001,6701,6101,6901,7808,7810,13105,13101,13001,7800,13104,13004,13035,13135,13024,13124") Then
-                SL_Nhom1 = SL_Nhom1 + vSL
+            ElseIf MatchPrefix(tMaHH, DEM_NHOM1) Then
+                SL_DemNhom1 = SL_DemNhom1 + vSL
+                isP = True
+            ElseIf MatchPrefix(tMaHH, DEM_NHOM2) Then
+                SL_DemNhom2 = SL_DemNhom2 + vSL
                 isP = True
             End If
-            If MatchPrefix(tMaHH, "6008,6706,6106,6003,6703,6103") Then
-                SL_Nhom2 = SL_Nhom2 + vSL
+            
+            If prefix = "91" And Not IsHangThanhLy(tMaHH, tTenHH) Then
+                If IsGaBoSD(tMaHH, tTenHH) Then
+                    SL_GaBo_SD = SL_GaBo_SD + vSL
+                ElseIf IsGaBoTM(tMaHH, tTenHH) Then
+                    SL_GaBo_TM = SL_GaBo_TM + vSL
+                Else
+                    SL_GaBo_Khac = SL_GaBo_Khac + vSL
+                End If
                 isP = True
             End If
-            If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324,6508,6608,7700,7900") Then
-                SL_Nhom3 = SL_Nhom3 + vSL
+            
+            If Not IsHangThanhLy(tMaHH, tTenHH) Then
+                If prefix = "88" Then SL_Mua_88 = SL_Mua_88 + vSL: isP = True
+                If prefix = "87" Then SL_Mua_87 = SL_Mua_87 + vSL: isP = True
+                If prefix = "95" Then SL_Mua_95 = SL_Mua_95 + vSL: isP = True
+                If prefix = "96" Then SL_Mua_96 = SL_Mua_96 + vSL: isP = True
+                If prefix = "93" Then SL_Mua_93 = SL_Mua_93 + vSL: isP = True
+                If prefix = "97" Then SL_Mua_97 = SL_Mua_97 + vSL: isP = True
+            End If
+            
+            If Left(tMaHH, 6) = "980106" Then
+                SL_RuotChan_Mua = SL_RuotChan_Mua + vSL
                 isP = True
             End If
-            If MatchPrefix(tMaHH, "6506,6606,6503,6603,6504,6604,6501,6601,6801,6811,13235,13335,13224,13324") Then
-                SL_Dem10 = SL_Dem10 + vSL
-            End If
-            If MatchPrefix(tMaHH, "6508,6608,7700,7900") Then
-                SL_MixFoam = SL_MixFoam + vSL
-            End If
-            If prefix = "91" Then
-                SL_Ga5Mon = SL_Ga5Mon + vSL
+            
+            If Left(tMaHH, 6) = "920206" Then
+                Tong_RuotGoi_Mua = Tong_RuotGoi_Mua + vSL
+                dictRuotGoiMua(tMaHH) = dictRuotGoiMua(tMaHH) + vSL
                 isP = True
             End If
-            If IsValidGa(tMaHH, tTenHH) Then
-                Dim p_mua As String: p_mua = Left(tMaHH, 2)
-                If p_mua = "91" Then SL_GaBo_Mua = SL_GaBo_Mua + vSL
-                If p_mua = "88" Then SL_GaChun_Mua = SL_GaChun_Mua + vSL
-                If p_mua = "87" Then SL_GaChunChan_Mua = SL_GaChunChan_Mua + vSL
-                isP = True
-            End If
-            If prefix = "92" And Left(tMaHH, 6) = "920206" Then
-                Tong_RuotGoi = Tong_RuotGoi + vSL
-            End If
+            
             If isP Then
                 ListBox1.AddItem "     + Mua: " & tMaHH & " - " & tTenHH & " | SL: " & vSL
             End If
         End If
     Next r
-    Dim Quota_Combo As Long
-    Dim SL_Dem10_ConLai As Double: SL_Dem10_ConLai = 0
-    Dim SL_MixFoam_ConLai As Double: SL_MixFoam_ConLai = 0
-    Dim vG_Total As Long: vG_Total = SL_Ga5Mon
-    Dim vM_Total As Long: vM_Total = SL_MixFoam
-    Dim vD_Total As Long: vD_Total = SL_Dem10
-    Dim best_c1 As Long: best_c1 = 0
-    Dim best_c2 As Long: best_c2 = 0
-    Dim max_V As Long: max_V = -1
-    Dim c1 As Long, c2 As Long
-    Dim c2_max As Long: c2_max = vM_Total
-    If vG_Total < vM_Total Then c2_max = vG_Total
-    For c2 = 0 To c2_max
-        Dim G_prime As Long: G_prime = vG_Total - c2
-        Dim c1_max As Long: c1_max = vD_Total
-        If G_prime < vD_Total Then c1_max = G_prime
-        For c1 = 0 To c1_max
-            Dim V As Long
-            V = (c1 + c2) * 2 + (vM_Total - c2) + IIf((vD_Total - c1) >= 10, vD_Total - c1, 0)
-            If V > max_V Then
-                max_V = V
-                best_c1 = c1
-                best_c2 = c2
-            End If
-        Next c1
-    Next c2
-    Quota_Combo = best_c1 + best_c2
-    SL_Dem10_ConLai = vD_Total - best_c1
-    SL_MixFoam_ConLai = vM_Total - best_c2
+    
+    Dim Quota_Vimatt_Dem As Long
+    Quota_Vimatt_Dem = (SL_LoXo * 2) + SL_DemNhom1 + Int(SL_DemNhom2 / 2)
+    
+    Dim Total_GaBo_Mua As Double
+    Total_GaBo_Mua = SL_GaBo_SD + SL_GaBo_TM + SL_GaBo_Khac
+    Dim Quota_GaBo As Long: Quota_GaBo = Int(Total_GaBo_Mua / 10)
+    
+    Dim Quota_Alias As Double: Quota_Alias = SL_GaBo_SD
+    Dim remGaBoAfterFree As Double: remGaBoAfterFree = Total_GaBo_Mua - (KM_GaBo * 10)
+    If remGaBoAfterFree < 0 Then remGaBoAfterFree = 0
+    If Quota_Alias > remGaBoAfterFree Then Quota_Alias = remGaBoAfterFree
+    
+    Dim setsUsedForAlias As Double
+    setsUsedForAlias = KM_Alias
+    If setsUsedForAlias > Quota_Alias Then setsUsedForAlias = Quota_Alias
+    
+    Dim remGaBoForVimatt As Double
+    remGaBoForVimatt = remGaBoAfterFree - setsUsedForAlias
+    If remGaBoForVimatt < 0 Then remGaBoForVimatt = 0
+    
+    Dim Quota_Vimatt_Ga As Double: Quota_Vimatt_Ga = SL_GaBo_TM
+    If Quota_Vimatt_Ga > remGaBoForVimatt Then Quota_Vimatt_Ga = remGaBoForVimatt
+    
     Dim Quota_Vimatt As Long
-    Quota_Vimatt = (SL_LoXo * 2) + SL_Nhom1 + Int(SL_Nhom2 / 2)
-    Quota_Vimatt = Quota_Vimatt + SL_MixFoam_ConLai + IIf(SL_Dem10_ConLai >= 10, SL_Dem10_ConLai, 0)
-    Dim errGa50 As String: errGa50 = ""
-    Dim dictGaQuota As Object: Set dictGaQuota = CreateObject("Scripting.Dictionary")
-    Dim kg As Variant
-    For Each kg In dictGaMua.Keys
-        If dictGaMua(kg) >= 50 Then dictGaQuota(kg) = Int(dictGaMua(kg) / 10)
-    Next kg
-    Dim totalRemGaChunChan As Double: totalRemGaChunChan = 0
-    For Each kg In dictGaKM.Keys
-        Dim quota As Double: quota = 0
-        If dictGaQuota.Exists(kg) Then quota = dictGaQuota(kg)
-        If dictGaKM(kg) > quota Then
-            errGa50 = errGa50 & " (Thua " & (dictGaKM(kg) - quota) & " " & kg & ")"
-        ElseIf InStr(1, kg, "Ga Chun Chan") > 0 Then
-            totalRemGaChunChan = totalRemGaChunChan + (quota - dictGaKM(kg))
-        End If
-    Next kg
-    Dim rem_QuotaGaChunChan As Double: rem_QuotaGaChunChan = totalRemGaChunChan
-    If rem_QuotaGaChunChan > 0 And KM_GaChunChan > 0 Then
-        If KM_GaChunChan >= rem_QuotaGaChunChan Then
-            KM_GaChunChan = KM_GaChunChan - rem_QuotaGaChunChan
-            rem_QuotaGaChunChan = 0
-        Else
-            rem_QuotaGaChunChan = rem_QuotaGaChunChan - KM_GaChunChan
-            KM_GaChunChan = 0
-        End If
-    End If
-    Dim comboUsed As Double: comboUsed = (KM_GaChunChan * 3) + (KM_VoGoiCI / 2)
-    If KM_Vimatt > Quota_Vimatt Then
+    Quota_Vimatt = Quota_Vimatt_Dem + Quota_Vimatt_Ga
+    
+    If KM_Vimatt > Quota_Vimatt And Tong_RuotGoi_Mua >= 200 Then
+        Dim qVimatt200 As Double: qVimatt200 = 0
+        If dictRuotGoiMua.Exists("920206045065") Then qVimatt200 = Int(dictRuotGoiMua("920206045065") / 10)
         Dim excessV3 As Double: excessV3 = KM_Vimatt - Quota_Vimatt
-        Dim comboRemaining3 As Double: comboRemaining3 = Quota_Combo - comboUsed
-        If comboRemaining3 > 0 Then
-            Dim vimattForCombo3 As Double: vimattForCombo3 = comboRemaining3 * 2
-            If excessV3 <= vimattForCombo3 Then
-                comboUsed = comboUsed + (excessV3 / 2)
-                KM_Vimatt = Quota_Vimatt
-                excessV3 = 0
-            Else
-                comboUsed = comboUsed + (vimattForCombo3 / 2)
-                KM_Vimatt = Quota_Vimatt
-                excessV3 = excessV3 - vimattForCombo3
-            End If
-        Else
+        If excessV3 <= qVimatt200 Then
+            dictRuotGoiKM("920206045065") = excessV3
             KM_Vimatt = Quota_Vimatt
-        End If
-        If excessV3 > 0 Then
-            totalRuotGoiKM = totalRuotGoiKM + excessV3
+        Else
+            dictRuotGoiKM("920206045065") = qVimatt200
+            KM_Vimatt = Quota_Vimatt + (excessV3 - qVimatt200)
         End If
     End If
+    
+    Dim Quota_88 As Long: Quota_88 = Int(SL_Mua_88 / 10)
+    Dim Quota_87 As Long: Quota_87 = Int(SL_Mua_87 / 10)
+    Dim Quota_95 As Long: Quota_95 = Int(SL_Mua_95 / 10)
+    Dim Quota_96 As Long: Quota_96 = Int(SL_Mua_96 / 10)
+    Dim Quota_93 As Long: Quota_93 = Int(SL_Mua_93 / 10)
+    Dim Quota_97 As Long: Quota_97 = Int(SL_Mua_97 / 10)
+    Dim Quota_RuotChan As Long: Quota_RuotChan = IIf(SL_RuotChan_Mua >= 100, Int(SL_RuotChan_Mua / 100) * 10, 0)
+    
     Dim hasError As Boolean: hasError = False
+    
+    ListBox1.AddItem ""
     ListBox1.AddItem "=> Tong quota VIMATT: " & Quota_Vimatt & " (Da tang: " & KM_Vimatt & ")"
     If Quota_Vimatt > KM_Vimatt And KM_Vimatt_C > 0 Then
         ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_Vimatt_C & " ruot goi Vimatt bi tinh tien!" & String(30, "#")
         hasError = True
     End If
-    ListBox1.AddItem ""
-    ListBox1.AddItem "=> Tong quota COMBO: " & Quota_Combo & " (Da tang: " & comboUsed & " combo)"
-    If Quota_Combo > comboUsed And (KM_VoGoiCI_C > 0 Or KM_GaChunChan_C > 0 Or KM_Vimatt_C > 0) Then
-        If KM_VoGoiCI_C > 0 Then ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_VoGoiCI_C & " vo goi CI bi tinh tien!" & String(30, "#")
-        If KM_GaChunChan_C > 0 Then ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_GaChunChan_C & " ga chun chan bi tinh tien!" & String(30, "#")
-        If KM_Vimatt_C > 0 Then ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_Vimatt_C & " ruot goi Vimatt bi tinh tien!" & String(30, "#")
+    
+    ListBox1.AddItem "=> Tong quota ALIAS: " & Quota_Alias & " (Da tang: " & KM_Alias & ")"
+    If Quota_Alias > KM_Alias And KM_Alias_C > 0 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_Alias_C & " ruot goi Alias bi tinh tien!" & String(30, "#")
         hasError = True
     End If
-    ListBox1.AddItem ""
-    Dim k_q As Variant
-    For Each k_q In dictGaQuota.Keys
-        ListBox1.AddItem "=> Tong quota " & UCase(k_q) & " 50 tang 5: " & dictGaQuota(k_q) & " bo"
-    Next k_q
-    Dim missingGa As Boolean: missingGa = False
-    If rem_QuotaGaChunChan > 0 Then missingGa = True
-    For Each k_q In dictGaQuota.Keys
-        Dim km_v As Double: km_v = 0
-        If dictGaKM.Exists(k_q) Then km_v = dictGaKM(k_q)
-        If dictGaQuota(k_q) > km_v And InStr(1, k_q, "Ga Chun Chan") = 0 Then missingGa = True
-    Next k_q
-    If missingGa Then
-        If SL_Ga_KM_50_Khac_C > 0 Then ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & SL_Ga_KM_50_Khac_C & " bo Ga KM bi tinh tien!" & String(30, "#"): hasError = True
-        If KM_GaChunChan_C > 0 Then ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_GaChunChan_C & " ga chun chan bi tinh tien!" & String(30, "#"): hasError = True
+    
+    ListBox1.AddItem "=> Tong quota GA BO (10 tang 1): " & Quota_GaBo & " (Da tang: " & KM_GaBo & ")"
+    If Quota_GaBo > KM_GaBo And KM_GaBo_C > 0 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_GaBo_C & " bo Ga bo bi tinh tien!" & String(30, "#")
+        hasError = True
     End If
-    For Each k_q In dictGaKM.Keys
-        Dim q_v As Double: q_v = 0
-        If dictGaQuota.Exists(k_q) Then q_v = dictGaQuota(k_q)
-        If dictGaKM(k_q) > q_v Then
-            ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (dictGaKM(k_q) - q_v) & " " & k_q & " (Mua 50 tang 5)!" & String(30, "#")
+    
+    If Quota_88 > 0 Or KM_88 > 0 Then
+        ListBox1.AddItem "=> Quota Ga chun+2 vo goi (88): " & Quota_88 & " (Da tang: " & KM_88 & ")"
+        If Quota_88 > KM_88 And KM_88_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_88_C & " sp 88 bi tinh tien!" & String(30, "#")
             hasError = True
         End If
-    Next k_q
-    If totalRuotGoiKM > Tong_RuotGoi Then
-        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (totalRuotGoiKM - Tong_RuotGoi) & " ruot goi KM so voi so luong mua (" & Tong_RuotGoi & ")!" & String(30, "#")
+    End If
+    
+    If Quota_87 > 0 Or KM_87 > 0 Then
+        ListBox1.AddItem "=> Quota Ga chun chan+2 vo goi (87): " & Quota_87 & " (Da tang: " & KM_87 & ")"
+        If Quota_87 > KM_87 And KM_87_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_87_C & " sp 87 bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If Quota_95 > 0 Or KM_95 > 0 Then
+        ListBox1.AddItem "=> Quota Ga chun (95): " & Quota_95 & " (Da tang: " & KM_95 & ")"
+        If Quota_95 > KM_95 And KM_95_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_95_C & " sp 95 bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If Quota_96 > 0 Or KM_96 > 0 Then
+        ListBox1.AddItem "=> Quota Vo goi (96): " & Quota_96 & " (Da tang: " & KM_96 & ")"
+        If Quota_96 > KM_96 And KM_96_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_96_C & " sp 96 bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If Quota_93 > 0 Or KM_93 > 0 Then
+        ListBox1.AddItem "=> Quota Vo chan (93): " & Quota_93 & " (Da tang: " & KM_93 & ")"
+        If Quota_93 > KM_93 And KM_93_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_93_C & " sp 93 bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If Quota_97 > 0 Or KM_97 > 0 Then
+        ListBox1.AddItem "=> Quota Chan he/4 mua (97): " & Quota_97 & " (Da tang: " & KM_97 & ")"
+        If Quota_97 > KM_97 And KM_97_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_97_C & " sp 97 bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If Quota_RuotChan > 0 Or KM_RuotChan > 0 Then
+        ListBox1.AddItem "=> Quota Ruot chan (980106): " & Quota_RuotChan & " (Da tang: " & KM_RuotChan & ")"
+        If Quota_RuotChan > KM_RuotChan And KM_RuotChan_C > 0 Then
+            ListBox1.AddItem String(30, "#") & "   !!! Loi: Phat hien " & KM_RuotChan_C & " ruot chan bi tinh tien!" & String(30, "#")
+            hasError = True
+        End If
+    End If
+    
+    If KM_Vimatt > Quota_Vimatt Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_Vimatt - Quota_Vimatt) & " ruot goi Vimatt!" & String(30, "#")
         hasError = True
     End If
-    If comboUsed > Quota_Combo Then
-        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (comboUsed - Quota_Combo) & " combo KM so voi quota duoc huong (" & Quota_Combo & ")!" & String(30, "#")
+    If KM_Alias > Quota_Alias Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_Alias - Quota_Alias) & " ruot goi Alias!" & String(30, "#")
         hasError = True
     End If
+    If KM_GaBo > Quota_GaBo Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_GaBo - Quota_GaBo) & " bo Ga bo!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_88 > Quota_88 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_88 - Quota_88) & " sp 88!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_87 > Quota_87 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_87 - Quota_87) & " sp 87!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_95 > Quota_95 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_95 - Quota_95) & " sp 95!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_96 > Quota_96 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_96 - Quota_96) & " sp 96!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_93 > Quota_93 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_93 - Quota_93) & " sp 93!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_97 > Quota_97 Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_97 - Quota_97) & " sp 97!" & String(30, "#")
+        hasError = True
+    End If
+    If KM_RuotChan > Quota_RuotChan Then
+        ListBox1.AddItem String(30, "#") & "   !!! Loi: Tang thua " & (KM_RuotChan - Quota_RuotChan) & " ruot chan!" & String(30, "#")
+        hasError = True
+    End If
+    
     If Not hasError Then
         ListBox1.AddItem ""
         ListBox1.AddItem "   => Khop chinh xac! Khong co loi KM bi tinh tien."
     End If
     ListBox1.AddItem String(50, "=")
 End Sub
-
